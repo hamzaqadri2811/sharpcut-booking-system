@@ -134,6 +134,11 @@ if (usePostgreSql)
     using var scope = app.Services.CreateScope();
     var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await dbContext.Database.EnsureCreatedAsync();
+        await dbContext.Database.ExecuteSqlRawAsync("""
+        ALTER TABLE "Bookings" ALTER COLUMN "StartTime" TYPE timestamp without time zone USING "StartTime" AT TIME ZONE 'UTC';
+        ALTER TABLE "Bookings" ALTER COLUMN "EndTime" TYPE timestamp without time zone USING "EndTime" AT TIME ZONE 'UTC';
+        ALTER TABLE "Bookings" ALTER COLUMN "CreatedAt" TYPE timestamp without time zone USING "CreatedAt" AT TIME ZONE 'UTC';
+        """);
 }
 
 if (demoMode)

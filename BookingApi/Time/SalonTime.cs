@@ -13,6 +13,9 @@ public static class SalonTime
         return new DateTimeOffset(localTime, TimeZone.GetUtcOffset(localTime));
     }
 
+    public static DateTime ToUtc(DateTime salonLocalTime) =>
+        WithOffset(salonLocalTime).UtcDateTime;
+
     private static TimeZoneInfo FindTimeZone()
     {
         try

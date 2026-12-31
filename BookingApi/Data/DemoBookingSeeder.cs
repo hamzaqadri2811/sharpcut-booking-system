@@ -106,8 +106,8 @@ public static class DemoBookingSeeder
                 ReferenceCode = $"SC-DE{index + 1:D4}",
                 CustomerName = CustomerNames[index],
                 CustomerPhone = $"0300-000{index + 1:D4}",
-                StartTime = startTime,
-                EndTime = endTime,
+                StartTime = SalonTime.ToUtc(startTime),
+                EndTime = SalonTime.ToUtc(endTime),
                 Status = plan.Status,
                 Notes = "Portfolio demo booking",
                 CreatedAt = DateTime.UtcNow.AddDays(Math.Min(0, plan.DayOffset))

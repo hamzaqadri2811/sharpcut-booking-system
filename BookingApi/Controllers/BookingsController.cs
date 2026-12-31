@@ -185,7 +185,7 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
             EndTime = endTime,
             Status = "Confirmed",
             Notes = dto.Notes,
-            CreatedAt = DateTime.UtcNow
+           CreatedAt = SalonTime.Now
         };
 
         dbContext.Bookings.Add(booking);

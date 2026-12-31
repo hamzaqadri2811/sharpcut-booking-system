@@ -45,5 +45,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             new Service { Id = 4, Name = "Facial", DurationMinutes = 60, Price = 2500m },
             new Service { Id = 5, Name = "Hair Color", DurationMinutes = 90, Price = 3000m },
             new Service { Id = 6, Name = "Head Massage", DurationMinutes = 20, Price = 600m });
+             if (Database.IsNpgsql())
+        {
+            modelBuilder.Entity<Booking>(booking =>
+            {
+                booking.Property(b => b.StartTime).HasColumnType("timestamp without time zone");
+                booking.Property(b => b.EndTime).HasColumnType("timestamp without time zone");
+                booking.Property(b => b.CreatedAt).HasColumnType("timestamp without time zone");
+            });
+        }
+
     }
-}
+}       

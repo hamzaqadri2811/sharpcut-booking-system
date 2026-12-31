@@ -1,21 +1,10 @@
-# Local environment and credentials
-**/.env
-**/.env.*
-!**/.env.example
-**/appsettings.Development.json
-**/secrets.json
-**/secrets.*.json
-**/user-secrets/
-**/UserSecrets/
-*.pfx
-*.pem
-*.key
-
-# Build and editor output
-**/node_modules/
-**/dist/
-**/bin/
-**/obj/
-**/.vs/
-.DS_Store
-Thumbs.db
+﻿publish/
+*.zip
+app_offline.htm
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+bin/
+obj/
