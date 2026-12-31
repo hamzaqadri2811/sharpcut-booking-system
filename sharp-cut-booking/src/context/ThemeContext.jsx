@@ -47,7 +47,7 @@ export function ThemeProvider({ children }) {
     }
     const meta = document.querySelector('meta[name="theme-color"]')
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#171E19' : '#F8F9F5')
+      meta.setAttribute('content', theme === 'dark' ? '#141711' : '#F3EDE2')
     }
 
     return () => {

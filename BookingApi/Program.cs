@@ -47,13 +47,6 @@ if (string.IsNullOrWhiteSpace(jwtKey))
 }
 builder.Configuration["Jwt:Key"] = jwtKey;
 
-var allowedOriginsValue = builder.Configuration["ALLOWED_CORS_ORIGINS"] ??
-    builder.Configuration["AllowedCorsOrigins"];
-var allowedOrigins = string.IsNullOrWhiteSpace(allowedOriginsValue)
-    ? ["http://localhost:3000", "http://localhost:5173"]
-    : allowedOriginsValue
-        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-
 var configuredPort = builder.Configuration["PORT"];
 if (!string.IsNullOrWhiteSpace(configuredPort))
 {
@@ -123,7 +116,9 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddCors(options =>
     options.AddPolicy("AllowFrontend", policy =>
-        policy.WithOrigins(allowedOrigins)
+        policy.WithOrigins(
+                "https://sharpcut-booking.netlify.app",
+                "http://localhost:5173")
             .AllowAnyHeader()
             .AllowAnyMethod()));
 

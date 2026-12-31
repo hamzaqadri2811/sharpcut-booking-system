@@ -7,8 +7,8 @@ export default function ThemeToggle({ onDark = false, className = '' }) {
   const isDark = theme === 'dark'
 
   const surfaceClass = onDark
-    ? 'border-[#F8F9F5]/25 bg-[#F8F9F5]/10 text-[#F8F9F5] hover:bg-[#F8F9F5]/20 hover:border-[#F8F9F5]/45'
-    : 'border-[var(--border-strong)] bg-[var(--card)] text-[var(--heading)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]'
+    ? 'border-[#FBF7EE]/25 bg-[#FBF7EE]/10 text-[#FBF7EE] hover:border-[#C9A762]/70 hover:bg-[#FBF7EE]/20'
+    : 'border-[var(--brass-line)] bg-[var(--card)] text-[var(--heading)] hover:border-[var(--primary)] hover:bg-[var(--primary-soft)]'
 
   return (
     <button
@@ -27,7 +27,7 @@ export default function ThemeToggle({ onDark = false, className = '' }) {
           transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           className="flex items-center justify-center"
         >
-          {isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
+          {isDark ? <Sun className="h-[17px] w-[17px]" /> : <Moon className="h-[17px] w-[17px]" />}
         </motion.span>
       </AnimatePresence>
     </button>

@@ -1,59 +1,32 @@
+import { Scissors } from 'lucide-react'
+
 export default function LogoMark({ compact = false, onDark = false }) {
   return (
     <span className="inline-flex items-center gap-2.5 select-none">
       <span
-        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-colors ${
+        className={`relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
           onDark
-            ? 'bg-[#7C9082] text-[#F8F9F5] ring-1 ring-[#F8F9F5]/20'
-            : 'bg-[#4A5D4E] text-[#F8F9F5] dark:bg-[#9EB6A4] dark:text-[#161E18]'
+            ? 'border-[#B08D4C]/55 bg-[#35451F]/80 text-[#FBF7EE]'
+            : 'border-[#B08D4C]/45 bg-[#35451F] text-[#FBF7EE] dark:border-[#C9A762]/50 dark:bg-[#252B20] dark:text-[#C9A762]'
         }`}
       >
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M4 19L19 4"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-          />
-          <path
-            d="M14.5 4H20V9.5"
-            stroke="currentColor"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity="0.7"
-          />
-          <circle cx="7" cy="7" r="2.6" stroke="currentColor" strokeWidth="1.7" />
-          <circle cx="17" cy="17" r="2.6" stroke="currentColor" strokeWidth="1.7" />
-          <path
-            d="M9 9L15 15"
-            stroke="currentColor"
-            strokeWidth="1.9"
-            strokeLinecap="round"
-          />
-        </svg>
+        <Scissors className="h-[18px] w-[18px] stroke-[1.75]" />
       </span>
       <span className="flex flex-col leading-none">
         <span
-          className={`font-display text-[17px] font-bold tracking-[0.04em] ${
-            onDark ? 'text-[#F8F9F5]' : 'text-[var(--heading)]'
+          className={`font-display text-[19px] font-semibold tracking-[-0.01em] ${
+            onDark ? 'text-[#FBF7EE]' : 'text-[var(--heading)]'
           }`}
         >
-          SHARP<span className={onDark ? 'text-[#EAE5DC]' : 'text-[var(--primary)]'}>CUT</span>
+          Sharp<span className={onDark ? 'italic text-[#C9A762]' : 'italic text-[var(--primary)]'}>Cut</span>
         </span>
         {!compact && (
           <span
-            className={`mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.24em] ${
-              onDark ? 'text-[#EAE5DC]/85' : 'text-[var(--muted)]'
+            className={`mt-0.5 hidden whitespace-nowrap text-[9px] font-semibold uppercase tracking-[0.24em] sm:block ${
+              onDark ? 'text-[#E3DAC8]/80' : 'text-[var(--muted)]'
             }`}
           >
-            Studio · Karachi
+            Grooming · Karachi
           </span>
         )}
       </span>

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion'
 import {
   AlertCircle,
   ArrowRight,
+  ArrowUpRight,
   Calendar,
   Clock,
   Droplets,
@@ -12,6 +13,7 @@ import {
   MapPin,
   Palette,
   Phone,
+  Quote,
   RotateCw,
   Scissors,
   Sparkles,
@@ -23,8 +25,11 @@ import Footer from '../components/Footer'
 import { getBarbers, getServices } from '../api'
 import {
   barbers as barberProfiles,
+  galleryItems,
+  marqueeItems,
   salonInfo,
   services as serviceProfiles,
+  testimonials,
   workingHours,
 } from '../data/salonData'
 import { formatPrice, formatTime12h, getLiveSalonStatus } from '../utils/slots'
@@ -32,10 +37,11 @@ import { BARBER_INITIAL_STYLE, SERVICE_ACCENTS } from '../utils/visualAccents'
 
 const ICON_MAP = { Scissors, Feather, Sparkles, Droplets, Palette, Wind }
 
-const SERVICE_SKELETON_COUNT = 6
+const SERVICE_SKELETON_COUNT = 5
 const BARBER_SKELETON_COUNT = 3
 const FALLBACK_SERVICE_DESCRIPTION =
   'Tailored grooming by our chair team — ask at the studio for full details.'
+const FALLBACK_SERVICE_IMAGE = '/images/tools-flatlay.jpg'
 const FALLBACK_BARBER_BIO =
   'A craftsman of the SharpCut chair team, dedicated to calm, unhurried grooming.'
 const FALLBACK_BARBER_IMAGE = '/images/barber-ahmed.jpg'
@@ -45,10 +51,9 @@ function findProfileByName(profiles, name) {
   return profiles.find((profile) => profile.name.toLowerCase() === needle) || null
 }
 
-// Joins an API service (id, name, price, durationMinutes) with the display-only
-// profile from salonData.js matched by name, falling back when no profile matches.
 function toDisplayService(apiService) {
   const profile = findProfileByName(serviceProfiles, apiService.name)
+  const accent = (profile?.id && SERVICE_ACCENTS[profile.id]) || null
   return {
     id: apiService.id,
     name: apiService.name,
@@ -58,11 +63,11 @@ function toDisplayService(apiService) {
     description: profile?.description ?? FALLBACK_SERVICE_DESCRIPTION,
     isPopular: Boolean(profile?.is_popular),
     accentKey: profile?.id ?? null,
+    imageUrl: accent?.imageUrl ?? FALLBACK_SERVICE_IMAGE,
+    imageAlt: accent?.imageAlt ?? apiService.name,
   }
 }
 
-// Joins an API barber (id, name, title, isActive) with the display-only profile
-// from salonData.js matched by name, falling back when no profile matches.
 function toDisplayBarber(apiBarber) {
   const profile = findProfileByName(barberProfiles, apiBarber.name)
   return {
@@ -78,29 +83,70 @@ function toDisplayBarber(apiBarber) {
   }
 }
 
-function ServiceCardSkeleton() {
+const sectionReveal = {
+  hidden: { opacity: 0, y: 22 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, ease: [0.22, 1, 0.36, 1] },
+  },
+}
+
+const heroLineReveal = {
+  hidden: { y: '108%', opacity: 0 },
+  visible: (i = 0) => ({
+    y: '0%',
+    opacity: 1,
+    transition: {
+      duration: 0.72,
+      delay: 0.14 + i * 0.12,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  }),
+}
+
+const heroFade = {
+  hidden: { opacity: 0, y: 16 },
+  visible: (delay = 0) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.55, delay, ease: [0.22, 1, 0.36, 1] },
+  }),
+}
+
+function StatusBadge() {
+  const status = getLiveSalonStatus()
+  const dotColor =
+    status.status === 'open'
+      ? 'bg-[#A9BF79] shadow-[0_0_10px_rgba(169,191,121,0.85)]'
+      : status.status === 'break'
+        ? 'bg-[#C9A762]'
+        : 'bg-[#C5BDAD]'
+
+  return (
+    <span className="inline-flex items-center gap-2 rounded-full border border-[#FBF7EE]/25 bg-[#1E2219]/75 px-4 py-1.5 text-xs font-medium text-[#FBF7EE] backdrop-blur-md">
+      <span className={`h-2 w-2 rounded-full ${dotColor}`} />
+      <span>{status.label}</span>
+      <span className="text-[#C9A762]">·</span>
+      <span className="text-[#DFD7C8]">{status.detail}</span>
+    </span>
+  )
+}
+
+function ServiceRowSkeleton() {
   return (
     <div
       aria-hidden="true"
-      style={{ boxShadow: 'var(--shadow-card)' }}
-      className="flex w-full animate-pulse flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6"
+      className="flex animate-pulse flex-col gap-5 py-7 sm:flex-row sm:items-center"
     >
-      <div>
-        <div className="flex items-start justify-between gap-3">
-          <div className="h-11 w-11 rounded-xl bg-[var(--card-elevated)]" />
-          <div className="flex flex-col items-end gap-1.5">
-            <div className="h-[18px] w-20 rounded-full bg-[var(--card-elevated)]" />
-            <div className="h-4 w-16 rounded-full bg-[var(--card-elevated)]" />
-          </div>
-        </div>
-        <div className="mt-5 h-8 w-3/5 rounded-lg bg-[var(--card-elevated)]" />
-        <div className="mt-3 space-y-2">
-          <div className="h-3.5 w-full rounded bg-[var(--card-elevated)]" />
-          <div className="h-3.5 w-11/12 rounded bg-[var(--card-elevated)]" />
-        </div>
+      <div className="h-28 w-full shrink-0 rounded-2xl bg-[var(--card-elevated)] sm:h-24 sm:w-32" />
+      <div className="flex-1 space-y-2.5">
+        <div className="h-4 w-24 rounded-full bg-[var(--card-elevated)]" />
+        <div className="h-7 w-48 rounded-lg bg-[var(--card-elevated)]" />
+        <div className="h-4 w-full max-w-md rounded bg-[var(--card-elevated)]" />
       </div>
-      <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4">
-        <div className="h-7 w-20 rounded-lg bg-[var(--card-elevated)]" />
+      <div className="flex items-center gap-4 sm:flex-col sm:items-end">
+        <div className="h-7 w-24 rounded-lg bg-[var(--card-elevated)]" />
         <div className="h-4 w-16 rounded bg-[var(--card-elevated)]" />
       </div>
     </div>
@@ -114,92 +160,60 @@ function BarberCardSkeleton() {
       style={{ boxShadow: 'var(--shadow-card)' }}
       className="animate-pulse overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)]"
     >
-      <div className="aspect-[4/4] w-full bg-[var(--card-elevated)]" />
-      <div className="px-6 pb-6">
-        <div className="-mt-6 mb-3 flex h-12 w-12 items-center justify-center rounded-full border-4 border-[var(--card)] bg-[var(--card-elevated)]" />
+      <div className="aspect-[4/5] w-full bg-[var(--card-elevated)]" />
+      <div className="space-y-3 p-6">
         <div className="h-7 w-2/5 rounded-lg bg-[var(--card-elevated)]" />
-        <div className="mt-3 space-y-2">
-          <div className="h-3.5 w-full rounded bg-[var(--card-elevated)]" />
-          <div className="h-3.5 w-4/5 rounded bg-[var(--card-elevated)]" />
-        </div>
-        <div className="mt-4 flex gap-1.5">
-          <div className="h-7 w-20 rounded-full bg-[var(--card-elevated)]" />
-          <div className="h-7 w-24 rounded-full bg-[var(--card-elevated)]" />
-        </div>
-        <div className="mt-5 h-11 w-full rounded-xl bg-[var(--card-elevated)]" />
+        <div className="h-3.5 w-full rounded bg-[var(--card-elevated)]" />
+        <div className="h-3.5 w-4/5 rounded bg-[var(--card-elevated)]" />
+        <div className="mt-4 h-11 w-full rounded-full bg-[var(--card-elevated)]" />
       </div>
     </div>
   )
 }
 
-function CatalogSectionError({ message, onRetry }) {
+function CatalogSectionError({ title, message, onRetry }) {
   return (
-    <div
+    <motion.div
       role="alert"
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
       style={{ boxShadow: 'var(--shadow-card)' }}
-      className="mt-10 flex flex-col items-center justify-between gap-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 sm:flex-row"
+      className="mt-10 flex flex-col items-start justify-between gap-6 rounded-3xl border border-[var(--brass-line)] bg-[var(--card)] p-7 sm:flex-row sm:items-center sm:p-8"
     >
-      <div className="flex items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--heading)]">
+      <div className="flex items-start gap-4">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] text-[var(--brass)]">
           <AlertCircle className="h-5 w-5" />
         </span>
-        <p className="text-sm text-[var(--muted)]">{message}</p>
+        <div>
+          <h3 className="font-display text-xl font-semibold text-[var(--heading)]">{title}</h3>
+          <p className="mt-1 max-w-lg text-sm leading-relaxed text-[var(--muted)]">{message}</p>
+          <a
+            href={`tel:${salonInfo.phone.replaceAll(' ', '')}`}
+            className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--primary)] underline decoration-[var(--brass-line)] underline-offset-4 hover:text-[var(--accent-text)]"
+          >
+            <Phone className="h-3.5 w-3.5" />
+            Call the studio: {salonInfo.phone}
+          </a>
+        </div>
       </div>
       <button
         type="button"
         onClick={onRetry}
-        className="organic-primary-btn inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+        className="olive-btn inline-flex shrink-0 items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold"
       >
         <RotateCw className="h-4 w-4" />
-        Try Again
+        Try again
       </button>
-    </div>
-  )
-}
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: (i = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.36, delay: i * 0.045, ease: [0.22, 1, 0.36, 1] },
-  }),
-}
-
-const sectionReveal = {
-  hidden: { opacity: 0, y: 18 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.38, ease: [0.22, 1, 0.36, 1] },
-  },
-}
-
-function StatusBadge() {
-  const status = getLiveSalonStatus()
-  const dotColor =
-    status.status === 'open'
-      ? 'bg-[#B7D4BF] shadow-[0_0_8px_rgba(183,212,191,0.85)]'
-      : status.status === 'break'
-        ? 'bg-[#E6C9A8]'
-        : 'bg-[#D0CCC4]'
-
-  return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-[#F8F9F5]/25 bg-[#2A352D]/70 px-3.5 py-1.5 text-xs font-medium text-[#F8F9F5] backdrop-blur-md">
-      <span className={`h-2 w-2 rounded-full ${dotColor}`} />
-      <span>{status.label}</span>
-      <span className="text-[#F8F9F5]/40">·</span>
-      <span className="text-[#EAE5DC]">{status.detail}</span>
-    </span>
+    </motion.div>
   )
 }
 
 function GulshanMapCard() {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--map-bg)]">
+    <div className="relative overflow-hidden rounded-3xl border border-[var(--brass-line)] bg-[var(--map-bg)]">
       <svg
         viewBox="0 0 560 220"
-        className="block h-[200px] w-full sm:h-[220px]"
+        className="block h-[200px] w-full sm:h-[225px]"
         role="img"
         aria-label="Stylized map of SharpCut Studio in Gulshan-e-Iqbal Block 13-D, Karachi"
       >
@@ -234,16 +248,16 @@ function GulshanMapCard() {
           cy="126"
           r="14"
           fill="var(--map-pin-bg)"
-          stroke="#7C9082"
+          stroke="#B08D4C"
           strokeWidth="2.4"
         />
         <text
-          x="156"
+          x="152"
           y="174"
           fill="var(--map-label)"
           fontSize="10"
           fontWeight="600"
-          fontFamily="Plus Jakarta Sans, sans-serif"
+          fontFamily="Inter, sans-serif"
           letterSpacing="1.2"
         >
           UNIVERSITY ROAD
@@ -254,53 +268,52 @@ function GulshanMapCard() {
           fill="var(--map-label)"
           fontSize="9"
           fontWeight="600"
-          fontFamily="Plus Jakarta Sans, sans-serif"
+          fontFamily="Inter, sans-serif"
           letterSpacing="1"
         >
           BLOCK 13-D
         </text>
-        {/* Deep Olive studio pin */}
-        <circle cx="305" cy="96" r="28" fill="rgba(124,144,130,0.18)" />
-        <circle cx="305" cy="96" r="16" fill="rgba(74,93,78,0.28)" />
-        <circle cx="305" cy="96" r="7.5" fill="#4A5D4E" />
-        <circle cx="305" cy="96" r="2.8" fill="#F8F9F5" />
+        <circle cx="305" cy="96" r="28" fill="rgba(176,141,76,0.18)" />
+        <circle cx="305" cy="96" r="16" fill="rgba(85,107,47,0.28)" />
+        <circle cx="305" cy="96" r="7.5" fill="#556B2F" />
+        <circle cx="305" cy="96" r="2.8" fill="#FBF7EE" />
         <g transform="translate(324, 72)">
           <rect
-            width="132"
-            height="36"
-            rx="10"
+            width="136"
+            height="38"
+            rx="12"
             fill="var(--map-pin-bg)"
-            stroke="rgba(74,93,78,0.45)"
+            stroke="rgba(176,141,76,0.65)"
             strokeWidth="1.2"
           />
           <text
             x="12"
-            y="16"
+            y="17"
             fill="var(--text)"
             fontSize="10.5"
             fontWeight="700"
-            fontFamily="Plus Jakarta Sans, sans-serif"
+            fontFamily="Inter, sans-serif"
           >
             SharpCut Studio
           </text>
           <text
             x="12"
-            y="28"
+            y="29"
             fill="var(--muted)"
             fontSize="8.5"
             fontWeight="500"
-            fontFamily="Plus Jakarta Sans, sans-serif"
+            fontFamily="Inter, sans-serif"
           >
             Near Hassan Square
           </text>
         </g>
         <text
-          x="166"
+          x="164"
           y="108"
           fill="var(--map-label)"
           fontSize="8.8"
           fontWeight="600"
-          fontFamily="Plus Jakarta Sans, sans-serif"
+          fontFamily="Inter, sans-serif"
         >
           Hassan Sq.
         </text>
@@ -354,224 +367,270 @@ export default function HomePage() {
 
   const retryCatalogLoad = () => setCatalogReloadKey((key) => key + 1)
 
+  const duplicatedMarquee = [...marqueeItems, ...marqueeItems]
+
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
-      <Navbar />
+      <Navbar transparentOnTop />
 
       <main>
         {/* ===================== HERO ===================== */}
-        <section className="relative flex min-h-[100svh] items-end pb-24 pt-28 md:min-h-[820px] md:items-center md:pb-16 md:pt-[108px]">
-          <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#2E3930]">
-            <img
-              src="/images/hero-studio.jpg"
-              alt="SharpCut Studio calm organic barbershop interior in Gulshan-e-Iqbal, Karachi"
-              className="h-full w-full object-cover object-[72%_center] md:object-center"
+        <section className="relative flex min-h-[100svh] items-end overflow-hidden pb-24 pt-28 md:items-center md:pb-16 md:pt-[104px]">
+          <div className="pointer-events-none absolute inset-0 overflow-hidden bg-[#1E2219]">
+            <motion.img
+              initial={{ scale: 1.07, opacity: 0.86 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ duration: 1.35, ease: [0.22, 1, 0.36, 1] }}
+              src="/images/hero-barber.jpg"
+              alt="Master barber crafting a precision scissor haircut inside SharpCut Studio"
+              className="h-full w-full object-cover object-[66%_22%] md:object-[62%_center]"
             />
             <div className="hero-scrim-mobile absolute inset-0 md:hidden" />
             <div className="hero-scrim-desktop absolute inset-0 hidden md:block" />
           </div>
 
           <div className="relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6">
-            <div className="max-w-xl">
-              <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={0}>
+            <div className="max-w-2xl">
+              <motion.div initial="hidden" animate="visible" variants={heroFade} custom={0.05}>
                 <StatusBadge />
               </motion.div>
 
               <motion.p
                 initial="hidden"
                 animate="visible"
-                variants={fadeUp}
-                custom={1}
-                className="mt-6 flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.26em] text-[#EAE5DC]"
+                variants={heroFade}
+                custom={0.14}
+                className="mt-7 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#E6DFCE]"
               >
-                <span className="inline-block h-[1.5px] w-7 rounded-full bg-[#9EB6A4]" />
+                <span className="inline-block h-px w-8 bg-[#C9A762]" />
                 Gulshan-e-Iqbal · Karachi
               </motion.p>
 
-              <motion.h1
-                initial="hidden"
-                animate="visible"
-                variants={fadeUp}
-                custom={2}
-                className="font-display mt-3 text-[44px] font-semibold leading-[1.06] tracking-[-0.015em] text-[#F8F9F5] sm:text-6xl lg:text-[72px]"
-              >
-                SharpCut <span className="italic text-[#C8D6CB]">Studio</span>
-              </motion.h1>
+              <h1 className="font-display mt-4 text-[46px] font-normal leading-[1.03] tracking-[-0.02em] text-[#FBF7EE] sm:text-6xl lg:text-[78px]">
+                <span className="block overflow-hidden pb-1">
+                  <motion.span
+                    className="block"
+                    initial="hidden"
+                    animate="visible"
+                    variants={heroLineReveal}
+                    custom={0}
+                  >
+                    Tailored cuts,
+                  </motion.span>
+                </span>
+                <span className="block overflow-hidden pb-2">
+                  <motion.span
+                    className="block italic text-[#C9A762]"
+                    initial="hidden"
+                    animate="visible"
+                    variants={heroLineReveal}
+                    custom={1}
+                  >
+                    unhurried craft.
+                  </motion.span>
+                </span>
+              </h1>
 
               <motion.p
                 initial="hidden"
                 animate="visible"
-                variants={fadeUp}
-                custom={3}
-                className="mt-5 max-w-md text-[15px] leading-relaxed text-[#EAE5DC] sm:text-base"
+                variants={heroFade}
+                custom={0.44}
+                className="mt-5 max-w-md text-[15px] leading-relaxed text-[#E9E2D3] sm:text-base"
               >
-                Calm, tailored grooming in the heart of Gulshan. Precision cuts, crisp beard work,
-                and relaxing rituals — booked effortlessly with zero waiting.
+                A calm men’s grooming lounge built around sharp fades, sculpted beards, warm
+                towels, and zero waiting at the chair.
               </motion.p>
 
               <motion.div
                 initial="hidden"
                 animate="visible"
-                variants={fadeUp}
-                custom={4}
-                className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center"
+                variants={heroFade}
+                custom={0.56}
+                className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center"
               >
                 <Link
                   to="/book"
-                  className="btn-shine-once inline-flex items-center justify-center gap-2.5 rounded-full bg-[#4A5D4E] px-7 py-3.5 text-sm font-semibold text-[#F8F9F5] ring-1 ring-[#F8F9F5]/25 shadow-[0_10px_28px_rgba(23,30,25,0.35)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#7C9082] active:scale-[0.975] dark:bg-[#9EB6A4] dark:text-[#161E18] dark:ring-0 dark:hover:bg-[#B5CABA]"
+                  className="btn-shine-once inline-flex items-center justify-center gap-2.5 rounded-full border border-[#C9A762]/50 bg-[#556B2F] px-8 py-4 text-sm font-semibold text-[#FBF7EE] shadow-[0_14px_34px_rgba(20,23,17,0.42)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#35451F] active:scale-[0.975]"
                 >
                   <Calendar className="h-4 w-4" />
-                  Book Appointment
+                  Book your chair
                   <ArrowRight className="h-4 w-4" />
                 </Link>
                 <a
                   href="#services"
-                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#F8F9F5]/35 bg-[#F8F9F5]/10 px-6 py-3.5 text-sm font-medium text-[#F8F9F5] backdrop-blur-md transition-all duration-200 hover:border-[#F8F9F5]/65 hover:bg-[#F8F9F5]/20 active:scale-[0.975]"
+                  className="inline-flex items-center justify-center gap-2 rounded-full border border-[#FBF7EE]/35 bg-[#FBF7EE]/10 px-7 py-4 text-sm font-medium text-[#FBF7EE] backdrop-blur-md transition-all duration-200 hover:border-[#C9A762]/70 hover:bg-[#FBF7EE]/18 active:scale-[0.975]"
                 >
-                  View Services
+                  Explore menu
                 </a>
               </motion.div>
 
               <motion.div
                 initial="hidden"
                 animate="visible"
-                variants={fadeUp}
-                custom={5}
-                className="mt-10 grid max-w-md grid-cols-3 gap-4 rounded-2xl border border-[#F8F9F5]/18 bg-[#2A352D]/60 p-4 backdrop-blur-md sm:p-5"
+                variants={heroFade}
+                custom={0.68}
+                className="mt-11 grid max-w-md grid-cols-3 gap-4 rounded-3xl border border-[#C9A762]/30 bg-[#1E2219]/65 px-5 py-4 backdrop-blur-md"
               >
                 <div>
-                  <p className="flex items-center gap-1 text-lg font-semibold text-[#F8F9F5] tabular-nums sm:text-xl">
+                  <p className="font-display flex items-center gap-1.5 text-xl font-medium text-[#FBF7EE] tabular-nums">
                     4.9
-                    <Star className="h-4 w-4 fill-[#C8D6CB] text-[#C8D6CB]" />
+                    <Star className="h-3.5 w-3.5 fill-[#C9A762] text-[#C9A762]" />
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#EAE5DC] sm:text-xs">
-                    {salonInfo.review_count}+ reviews
-                  </p>
+                  <p className="mt-0.5 text-[11px] text-[#D8D0C0]">{salonInfo.review_count}+ reviews</p>
                 </div>
-                <div className="border-l border-[#F8F9F5]/18 pl-4">
-                  <p className="text-lg font-semibold text-[#F8F9F5] tabular-nums sm:text-xl">3</p>
-                  <p className="mt-0.5 text-[11px] text-[#EAE5DC] sm:text-xs">Master Barbers</p>
+                <div className="border-l border-[#C9A762]/25 pl-4">
+                  <p className="font-display text-xl font-medium text-[#FBF7EE] tabular-nums">3</p>
+                  <p className="mt-0.5 text-[11px] text-[#D8D0C0]">Master barbers</p>
                 </div>
-                <div className="border-l border-[#F8F9F5]/18 pl-4">
-                  <p className="text-lg font-semibold text-[#C8D6CB] tabular-nums sm:text-xl">
+                <div className="border-l border-[#C9A762]/25 pl-4">
+                  <p className="font-display text-xl font-medium text-[#C9A762] tabular-nums">
                     11–10
                   </p>
-                  <p className="mt-0.5 text-[11px] text-[#EAE5DC] sm:text-xs">Open Daily</p>
+                  <p className="mt-0.5 text-[11px] text-[#D8D0C0]">Open daily</p>
                 </div>
               </motion.div>
             </div>
           </div>
         </section>
 
-        {/* ===================== SERVICES (Off-White bg, Soft Beige/White cards) ===================== */}
-        <section id="services" className="relative py-20 sm:py-24">
+        {/* ===================== CONTINUOUS MARQUEE STRIP ===================== */}
+        <section
+          aria-label="Studio highlights"
+          className="marquee-wrap relative overflow-hidden border-y border-[#B08D4C]/35 bg-[#35451F] py-4 text-[#FBF7EE] dark:bg-[#1E2417]"
+        >
+          <div className="marquee-track items-center gap-10">
+            {duplicatedMarquee.map((item, idx) => (
+              <span
+                key={`${item}-${idx}`}
+                className="flex items-center gap-10 whitespace-nowrap font-display text-sm tracking-[0.04em] sm:text-[15px]"
+              >
+                <span className={idx % 2 === 1 ? 'italic text-[#E3DAC8]' : 'text-[#FBF7EE]'}>
+                  {item}
+                </span>
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C9A762]" aria-hidden="true" />
+              </span>
+            ))}
+          </div>
+        </section>
+
+        {/* ===================== SERVICES — EDITORIAL ROWS ===================== */}
+        <section id="services" className="relative py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <motion.div
               initial="hidden"
               whileInView="visible"
               viewport={{ once: true, amount: 0.2 }}
               variants={sectionReveal}
-              className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"
+              className="flex flex-col items-start justify-between gap-5 pb-10 sm:flex-row sm:items-end"
             >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--primary)]">
+                <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brass)]">
+                  <span className="h-px w-6 bg-[var(--brass)]" />
                   Menu &amp; Pricing
                 </p>
-                <h2 className="font-display mt-2 text-3xl font-semibold text-[var(--heading)] sm:text-4xl">
-                  Signature Grooming Services
+                <h2 className="font-display mt-3 text-3xl font-normal leading-tight text-[var(--heading)] sm:text-5xl">
+                  Signature <span className="italic text-[var(--primary)]">grooming</span> menu
                 </h2>
               </div>
-              <p className="max-w-sm text-sm text-[var(--muted)]">
-                Clear, honest pricing in PKR. Choose any service below to jump straight into
-                booking your preferred barber and time slot.
+              <p className="max-w-sm text-sm leading-relaxed text-[var(--muted)]">
+                Honest PKR pricing with every cut finished by hand. Select a service below to
+                continue directly into chair booking.
               </p>
             </motion.div>
 
+            <div className="brass-rule" />
+
             {servicesFailed ? (
               <CatalogSectionError
-                message="Services could not be loaded. Please refresh or call the salon."
+                title="Live menu is temporarily unavailable"
+                message="Our booking service is taking a short pause (503). Please retry in a moment or call the studio directly to reserve your chair."
                 onRetry={retryCatalogLoad}
               />
             ) : servicesLoading ? (
               <div
                 role="status"
                 aria-live="polite"
-                className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+                className="divide-y divide-[var(--brass-line)]"
               >
                 <span className="sr-only">Loading services…</span>
                 {Array.from({ length: SERVICE_SKELETON_COUNT }, (_, idx) => (
-                  <ServiceCardSkeleton key={idx} />
+                  <ServiceRowSkeleton key={idx} />
                 ))}
               </div>
             ) : services.length === 0 ? (
-              <p
+              <div
                 style={{ boxShadow: 'var(--shadow-card)' }}
-                className="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--muted)]"
+                className="mt-10 rounded-3xl border border-[var(--brass-line)] bg-[var(--card)] p-8 text-center"
               >
-                No services are published right now. Please call the salon for the menu and
-                pricing.
-              </p>
+                <Scissors className="mx-auto h-7 w-7 text-[var(--brass)]" />
+                <p className="font-display mt-3 text-xl text-[var(--heading)]">
+                  No services published yet
+                </p>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  Please check back shortly or call {salonInfo.phone} for current menu pricing.
+                </p>
+              </div>
             ) : (
-              <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="divide-y divide-[var(--brass-line)]">
                 {services.map((service, idx) => {
                   const accent = SERVICE_ACCENTS[service.accentKey] || SERVICE_ACCENTS.svc_haircut
                   const IconComp = ICON_MAP[accent.iconName] || Scissors
                   return (
                     <motion.div
                       key={service.id}
-                      initial={{ opacity: 0, y: 14 }}
+                      initial={{ opacity: 0, y: 16 }}
                       whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.12 }}
-                      transition={{ duration: 0.3, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                      className="flex"
+                      transition={{ duration: 0.42, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <Link
                         to={`/book?service=${service.id}`}
-                        style={{ boxShadow: 'var(--shadow-card)' }}
-                        className={`group relative flex w-full flex-col justify-between rounded-2xl border p-6 transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] active:scale-[0.985] ${
-                          service.isPopular
-                            ? 'border-[var(--accent-border)] bg-[var(--card-elevated)]'
-                            : 'border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]'
-                        }`}
+                        className="group -mx-3 flex flex-col gap-5 rounded-3xl px-3 py-7 transition-all duration-300 hover:bg-[var(--card)] hover:shadow-[var(--shadow-card)] sm:-mx-5 sm:flex-row sm:items-center sm:gap-7 sm:px-5"
                       >
-                        <div>
-                          <div className="flex items-start justify-between gap-3">
-                            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--primary-soft)] text-[var(--heading)] transition-colors duration-200 group-hover:bg-[var(--accent)] group-hover:text-[var(--on-accent)]">
-                              <IconComp className="h-5 w-5" />
+                        <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--card-elevated)] sm:h-28 sm:w-40">
+                          <img
+                            src={service.imageUrl}
+                            alt={service.imageAlt}
+                            className="h-full w-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                          />
+                          {service.isPopular && (
+                            <span className="absolute left-2.5 top-2.5 rounded-full bg-[#35451F] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#FBF7EE]">
+                              Popular
                             </span>
+                          )}
+                        </div>
 
-                            <div className="flex flex-col items-end gap-1.5">
-                              <span
-                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
-                                  service.isPopular
-                                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
-                                    : 'border border-[var(--border)] bg-[var(--card-muted)] text-[var(--muted)]'
-                                }`}
-                              >
-                                {service.isPopular ? 'Most Popular' : service.category}
-                              </span>
-                              <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)] tabular-nums">
-                                <Clock className="h-3.5 w-3.5 text-[var(--primary)]" />
-                                {service.durationMinutes} min
-                              </span>
-                            </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <span className="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--primary-soft)] text-[var(--primary)]">
+                              <IconComp className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--brass)]">
+                              {service.category}
+                            </span>
+                            <span className="text-[var(--subtle)]">·</span>
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--muted)] tabular-nums">
+                              <Clock className="h-3.5 w-3.5 text-[var(--primary)]" />
+                              {service.durationMinutes} min
+                            </span>
                           </div>
 
-                          <h3 className="font-display mt-5 text-2xl font-semibold text-[var(--heading)]">
+                          <h3 className="font-display mt-2.5 text-2xl font-medium text-[var(--heading)] transition-colors group-hover:text-[var(--primary)] sm:text-[28px]">
                             {service.name}
                           </h3>
-                          <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+                          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[var(--muted)]">
                             {service.description}
                           </p>
                         </div>
 
-                        <div className="mt-6 flex items-center justify-between border-t border-[var(--border)] pt-4">
-                          <span className="text-xl font-bold text-[var(--accent-text)] tabular-nums">
+                        <div className="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-4 sm:flex-col sm:items-end sm:border-0 sm:pt-0">
+                          <span className="font-display text-2xl font-medium text-[var(--accent-text)] tabular-nums sm:text-[26px]">
                             {formatPrice(service.price)}
                           </span>
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--heading)] transition-colors group-hover:text-[var(--primary)]">
-                            Book Slot
-                            <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brass-line)] px-4 py-1.5 text-xs font-semibold text-[var(--heading)] transition-all duration-200 group-hover:border-[var(--primary)] group-hover:bg-[var(--primary)] group-hover:text-[var(--on-primary)]">
+                            Book
+                            <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                           </span>
                         </div>
                       </Link>
@@ -580,14 +639,93 @@ export default function HomePage() {
                 })}
               </div>
             )}
+
+            <div className="brass-rule mt-2" />
           </div>
         </section>
 
-        {/* ===================== BARBERS (Soft Beige alternating band) ===================== */}
-        <section
-          id="barbers"
-          className="relative border-y border-[var(--border)] bg-[var(--bg-alt)] py-20 sm:py-24"
-        >
+        {/* ===================== CRAFT & ATMOSPHERE SPLIT ===================== */}
+        <section className="relative border-y border-[var(--brass-line)] bg-[var(--bg-alt)] py-20 sm:py-28">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.15 }}
+              variants={sectionReveal}
+              className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12"
+            >
+              <div className="lg:col-span-5">
+                <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brass)]">
+                  <span className="h-px w-6 bg-[var(--brass)]" />
+                  The Lounge
+                </p>
+                <h2 className="font-display mt-3 text-3xl font-normal leading-tight text-[var(--heading)] sm:text-5xl">
+                  Built for <span className="italic text-[var(--primary)]">quiet</span> precision
+                </h2>
+                <p className="mt-5 text-sm leading-relaxed text-[var(--muted)] sm:text-[15px]">
+                  Sunlight across limewash plaster, arched brass mirrors, warm cedar oil, and
+                  sanitized Japanese steel before every appointment. No shouting, no rush — just
+                  good barbering.
+                </p>
+
+                <div className="brass-rule-left my-7" />
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <p className="font-display text-3xl font-medium text-[var(--accent-text)] tabular-nums">
+                      30<span className="text-lg italic text-[var(--brass)]"> min</span>
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                      Dedicated slot pacing so every fade finishes cleanly.
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-display text-3xl font-medium text-[var(--accent-text)] tabular-nums">
+                      100<span className="text-lg italic text-[var(--brass)]">%</span>
+                    </p>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--muted)]">
+                      Fresh blade, warm linen towel, and disinfected tools.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid items-start gap-5 sm:grid-cols-12 lg:col-span-7">
+                <motion.div
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ boxShadow: 'var(--shadow-card)' }}
+                  className="group overflow-hidden rounded-3xl border border-[var(--brass-line)] bg-[var(--card)] sm:col-span-7"
+                >
+                  <div className="aspect-[4/3] overflow-hidden sm:aspect-[4/4]">
+                    <img
+                      src="/images/shop-interior.jpg"
+                      alt="Interior of SharpCut Studio with arched brass mirrors and cream leather barber chairs"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                </motion.div>
+                <motion.div
+                  whileHover={{ y: -4 }}
+                  transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ boxShadow: 'var(--shadow-card)' }}
+                  className="group overflow-hidden rounded-3xl border border-[var(--brass-line)] bg-[var(--card)] sm:col-span-5 sm:mt-10"
+                >
+                  <div className="aspect-[4/3] overflow-hidden sm:aspect-[3/4]">
+                    <img
+                      src="/images/tools-flatlay.jpg"
+                      alt="Flat-lay of brass clippers, straight razor, Japanese shears, and olive linen towel"
+                      className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                </motion.div>
+              </div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* ===================== BARBERS — PORTRAIT CARDS ===================== */}
+        <section id="barbers" className="relative py-20 sm:py-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <motion.div
               initial="hidden"
@@ -597,15 +735,16 @@ export default function HomePage() {
               className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"
             >
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.24em] text-[var(--primary)]">
+                <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brass)]">
+                  <span className="h-px w-6 bg-[var(--brass)]" />
                   The Craftsmen
                 </p>
-                <h2 className="font-display mt-2 text-3xl font-semibold text-[var(--heading)] sm:text-4xl">
-                  Meet Our Barbers
+                <h2 className="font-display mt-3 text-3xl font-normal text-[var(--heading)] sm:text-5xl">
+                  Meet our <span className="italic text-[var(--primary)]">barbers</span>
                 </h2>
               </div>
-              <p className="max-w-sm text-sm text-[var(--muted)]">
-                Book with your regular barber — or pick{' '}
+              <p className="max-w-sm text-sm leading-relaxed text-[var(--muted)]">
+                Book with your regular barber, or choose{' '}
                 <span className="font-semibold text-[var(--text)]">Any Barber</span> for the
                 earliest open chair.
               </p>
@@ -613,7 +752,8 @@ export default function HomePage() {
 
             {barbersFailed ? (
               <CatalogSectionError
-                message="Barbers could not be loaded. Please refresh or call the salon."
+                title="Barber roster is temporarily unavailable"
+                message="We could not fetch live chair availability right now (503). Please try again shortly or reach us by phone."
                 onRetry={retryCatalogLoad}
               />
             ) : barbersLoading ? (
@@ -628,96 +768,219 @@ export default function HomePage() {
                 ))}
               </div>
             ) : barbers.length === 0 ? (
-              <p
+              <div
                 style={{ boxShadow: 'var(--shadow-card)' }}
-                className="mt-10 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm text-[var(--muted)]"
+                className="mt-10 rounded-3xl border border-[var(--brass-line)] bg-[var(--card)] p-8 text-center"
               >
-                No barbers are available right now.
-              </p>
+                <p className="font-display text-xl text-[var(--heading)]">
+                  No barbers available right now
+                </p>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  Please check back soon or call {salonInfo.phone}.
+                </p>
+              </div>
             ) : (
-            <div className="mt-10 grid gap-6 md:grid-cols-3">
-              {barbers.map((barber, idx) => {
-                const initStyle = BARBER_INITIAL_STYLE[barber.accentKey] || BARBER_INITIAL_STYLE.brb_ahmed
-                return (
-                  <motion.article
-                    key={barber.id}
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.14 }}
-                    transition={{ duration: 0.34, delay: idx * 0.06, ease: [0.22, 1, 0.36, 1] }}
-                    style={{ boxShadow: 'var(--shadow-card)' }}
-                    className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] transition-all duration-200 ease-out hover:-translate-y-1 hover:shadow-[var(--shadow-card-hover)] active:scale-[0.988]"
-                  >
-                    <div className="relative aspect-[4/4] overflow-hidden bg-[#313B34]">
-                      <img
-                        src={barber.photoUrl}
-                        alt={`${barber.name}, ${barber.title} at SharpCut Studio`}
-                        className="h-full w-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#263028]/65 via-transparent to-transparent" />
-                      <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
-                        {barber.experienceYears !== null && (
-                          <span className="rounded-full bg-[#F8F9F5]/92 px-3 py-1 text-[11px] font-semibold text-[#2C221E] backdrop-blur-md">
-                            {barber.experienceYears} yrs exp
-                          </span>
-                        )}
-                        {barber.rating !== null && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#2C221E]/75 px-2.5 py-1 text-[11px] font-semibold text-[#F8F9F5] tabular-nums backdrop-blur-md">
-                            <Star className="h-3 w-3 fill-[#C8D6CB] text-[#C8D6CB]" />
-                            {barber.rating.toFixed(1)}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="relative px-6 pb-6 pt-0">
-                      <div className="-mt-6 mb-3 flex items-end justify-between">
-                        <span
-                          className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-[var(--card)] text-base font-bold shadow-sm ${initStyle}`}
-                        >
-                          {barber.name[0]}
-                        </span>
-                        <span className="pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--primary)]">
-                          {barber.title}
-                        </span>
+              <div className="mt-12 grid gap-7 md:grid-cols-3">
+                {barbers.map((barber, idx) => {
+                  const initStyle =
+                    BARBER_INITIAL_STYLE[barber.accentKey] || BARBER_INITIAL_STYLE.brb_ahmed
+                  return (
+                    <motion.article
+                      key={barber.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      whileInView={{ opacity: 1, y: 0 }}
+                      viewport={{ once: true, amount: 0.14 }}
+                      transition={{ duration: 0.48, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                      whileHover={{ y: -6 }}
+                      style={{ boxShadow: 'var(--shadow-card)' }}
+                      className="group overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)]"
+                    >
+                      <div className="relative aspect-[4/5] overflow-hidden bg-[#22201C]">
+                        <img
+                          src={barber.photoUrl}
+                          alt={`${barber.name}, ${barber.title} at SharpCut Studio`}
+                          className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1E2219]/75 via-transparent to-transparent" />
+                        <div className="absolute left-4 right-4 top-4 flex items-center justify-between">
+                          {barber.experienceYears !== null && (
+                            <span className="rounded-full border border-[#FBF7EE]/30 bg-[#1E2219]/70 px-3 py-1 text-[11px] font-medium text-[#FBF7EE] backdrop-blur-md">
+                              {barber.experienceYears} yrs craft
+                            </span>
+                          )}
+                          {barber.rating !== null && (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#C9A762]/40 bg-[#1E2219]/75 px-2.5 py-1 text-[11px] font-semibold text-[#FBF7EE] tabular-nums backdrop-blur-md">
+                              <Star className="h-3 w-3 fill-[#C9A762] text-[#C9A762]" />
+                              {barber.rating.toFixed(1)}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      <h3 className="font-display text-2xl font-semibold text-[var(--heading)]">
-                        {barber.name}
-                      </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
-                        {barber.bio}
-                      </p>
-
-                      <div className="mt-4 flex flex-wrap gap-1.5">
-                        {barber.specialties.map((spec) => (
+                      <div className="relative px-6 pb-6 pt-0">
+                        <div className="-mt-6 mb-3 flex items-end justify-between">
                           <span
-                            key={spec}
-                            className="rounded-full border border-[var(--border)] bg-[var(--card-muted)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
+                            className={`flex h-12 w-12 items-center justify-center rounded-full border-4 border-[var(--card)] font-display text-lg font-semibold shadow-sm ${initStyle}`}
                           >
-                            {spec}
+                            {barber.name[0]}
                           </span>
-                        ))}
-                      </div>
+                          <span className="pb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--brass)]">
+                            {barber.title}
+                          </span>
+                        </div>
 
-                      <Link
-                        to={`/book?barber=${barber.id}`}
-                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--primary-border)] bg-transparent px-4 py-2.5 text-sm font-semibold text-[var(--heading)] transition-all duration-200 hover:border-[var(--accent)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] active:scale-[0.975]"
-                      >
-                        Book with {barber.name}
-                        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                      </Link>
-                    </div>
-                  </motion.article>
-                )
-              })}
-            </div>
+                        <h3 className="font-display text-2xl font-medium text-[var(--heading)]">
+                          {barber.name}
+                        </h3>
+                        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+                          {barber.bio}
+                        </p>
+
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {barber.specialties.map((spec) => (
+                            <span
+                              key={spec}
+                              className="rounded-full border border-[var(--brass-line)] bg-[var(--card-elevated)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)]"
+                            >
+                              {spec}
+                            </span>
+                          ))}
+                        </div>
+
+                        <Link
+                          to={`/book?barber=${barber.id}`}
+                          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--primary-border)] bg-transparent px-4 py-3 text-sm font-semibold text-[var(--heading)] transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--on-primary)] active:scale-[0.975]"
+                        >
+                          Book with {barber.name}
+                          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                        </Link>
+                      </div>
+                    </motion.article>
+                  )
+                })}
+              </div>
             )}
           </div>
         </section>
 
+        {/* ===================== GALLERY STRIP ===================== */}
+        <section
+          id="gallery"
+          className="relative border-y border-[var(--brass-line)] bg-[var(--bg-alt)] py-20 sm:py-24"
+        >
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={sectionReveal}
+              className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end"
+            >
+              <div>
+                <p className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brass)]">
+                  <span className="h-px w-6 bg-[var(--brass)]" />
+                  Lookbook
+                </p>
+                <h2 className="font-display mt-3 text-3xl font-normal text-[var(--heading)] sm:text-5xl">
+                  From the <span className="italic text-[var(--primary)]">chair</span>
+                </h2>
+              </div>
+              <p className="text-sm text-[var(--muted)]">{salonInfo.instagram}</p>
+            </motion.div>
+
+            <div className="no-scrollbar -mx-4 mt-10 flex gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-3">
+              {galleryItems.map((item, idx) => (
+                <motion.figure
+                  key={item.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.12 }}
+                  transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+                  style={{ boxShadow: 'var(--shadow-card)' }}
+                  className="group relative w-[78vw] shrink-0 overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--card)] sm:w-auto"
+                >
+                  <div className="aspect-[4/3] overflow-hidden">
+                    <img
+                      src={item.src}
+                      alt={item.alt}
+                      className="h-full w-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
+                    />
+                  </div>
+                  <figcaption className="flex items-center justify-between gap-3 px-5 py-4">
+                    <div>
+                      <p className="font-display text-lg font-medium text-[var(--heading)]">
+                        {item.caption}
+                      </p>
+                      <p className="text-xs text-[var(--muted)]">{item.detail}</p>
+                    </div>
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--brass)]" />
+                  </figcaption>
+                </motion.figure>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ===================== TESTIMONIALS ===================== */}
+        <section className="py-20 sm:py-24">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={{ once: true, amount: 0.2 }}
+              variants={sectionReveal}
+              className="text-center"
+            >
+              <p className="inline-flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brass)]">
+                <span className="h-px w-6 bg-[var(--brass)]" />
+                Client Notes
+                <span className="h-px w-6 bg-[var(--brass)]" />
+              </p>
+              <h2 className="font-display mt-3 text-3xl font-normal text-[var(--heading)] sm:text-5xl">
+                Words from the <span className="italic text-[var(--primary)]">regulars</span>
+              </h2>
+            </motion.div>
+
+            <div className="mt-12 grid gap-6 md:grid-cols-3">
+              {testimonials.map((t, idx) => (
+                <motion.blockquote
+                  key={t.id}
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.14 }}
+                  transition={{ duration: 0.45, delay: idx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                  whileHover={{ y: -4 }}
+                  style={{ boxShadow: 'var(--shadow-card)' }}
+                  className="flex flex-col justify-between rounded-3xl border border-[var(--border)] bg-[var(--card)] p-7 transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)]"
+                >
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <Quote className="h-6 w-6 text-[var(--brass)]" />
+                      <div className="flex items-center gap-0.5">
+                        {Array.from({ length: t.rating }).map((_, starIdx) => (
+                          <Star
+                            key={starIdx}
+                            className="h-3.5 w-3.5 fill-[var(--brass)] text-[var(--brass)]"
+                          />
+                        ))}
+                      </div>
+                    </div>
+                    <p className="font-display mt-5 text-lg font-normal leading-relaxed text-[var(--text)]">
+                      “{t.quote}”
+                    </p>
+                  </div>
+                  <footer className="mt-6 border-t border-[var(--brass-line)] pt-4">
+                    <p className="text-sm font-semibold text-[var(--heading)]">{t.author}</p>
+                    <p className="text-xs text-[var(--muted)]">{t.role}</p>
+                  </footer>
+                </motion.blockquote>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* ===================== HOURS & LOCATION ===================== */}
-        <section id="hours" className="py-20 sm:py-24">
+        <section id="hours" className="pb-24 pt-6 sm:pb-28">
           <div className="mx-auto max-w-6xl px-4 sm:px-6">
             <motion.div
               initial="hidden"
@@ -726,21 +989,20 @@ export default function HomePage() {
               variants={sectionReveal}
               className="grid gap-6 lg:grid-cols-12"
             >
-              {/* Working Hours */}
               <div
                 style={{ boxShadow: 'var(--shadow-card)' }}
                 className="rounded-3xl border border-[var(--border)] bg-[var(--card)] p-6 sm:p-8 lg:col-span-5"
               >
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--primary)]">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brass)]">
                       Studio Timings
                     </p>
-                    <h2 className="font-display mt-1.5 text-2xl font-semibold text-[var(--heading)] sm:text-3xl">
-                      Opening Hours
+                    <h2 className="font-display mt-1.5 text-2xl font-normal text-[var(--heading)] sm:text-3xl">
+                      Opening <span className="italic text-[var(--primary)]">hours</span>
                     </h2>
                   </div>
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--heading)]">
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--brass-line)] bg-[var(--primary-soft)] text-[var(--primary)]">
                     <Clock className="h-5 w-5" />
                   </span>
                 </div>
@@ -757,7 +1019,13 @@ export default function HomePage() {
                         }`}
                       >
                         <span className="flex items-center gap-2">
-                          <span className={isToday ? 'text-[var(--heading)]' : 'text-[var(--text-secondary)] font-medium'}>
+                          <span
+                            className={
+                              isToday
+                                ? 'text-[var(--heading)]'
+                                : 'font-medium text-[var(--text-secondary)]'
+                            }
+                          >
                             {day.day_name}
                           </span>
                           {isToday && (
@@ -771,8 +1039,8 @@ export default function HomePage() {
                             {formatTime12h(day.open_time)} – {formatTime12h(day.close_time)}
                           </span>
                           {isFriday && (
-                            <span className="text-[11px] font-medium text-[var(--primary)]">
-                              Closed 1:00 PM – 3:00 PM (Jummah)
+                            <span className="text-[11px] font-medium text-[var(--brass)]">
+                              Break 1:00 PM – 3:00 PM (Jummah)
                             </span>
                           )}
                         </div>
@@ -782,7 +1050,6 @@ export default function HomePage() {
                 </ul>
               </div>
 
-              {/* Location Card */}
               <div
                 id="location"
                 style={{ boxShadow: 'var(--shadow-card)' }}
@@ -791,14 +1058,14 @@ export default function HomePage() {
                 <div>
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[var(--primary)]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brass)]">
                         Find The Lounge
                       </p>
-                      <h2 className="font-display mt-1.5 text-2xl font-semibold text-[var(--heading)] sm:text-3xl">
-                        Gulshan-e-Iqbal, Karachi
+                      <h2 className="font-display mt-1.5 text-2xl font-normal text-[var(--heading)] sm:text-3xl">
+                        Gulshan-e-Iqbal, <span className="italic text-[var(--primary)]">Karachi</span>
                       </h2>
                     </div>
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--heading)]">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[var(--brass-line)] bg-[var(--primary-soft)] text-[var(--primary)]">
                       <MapPin className="h-5 w-5" />
                     </span>
                   </div>
@@ -809,7 +1076,7 @@ export default function HomePage() {
 
                   <div className="mt-6 grid gap-4 sm:grid-cols-2">
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-elevated)] p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--heading)]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--brass)]">
                         Address
                       </p>
                       <p className="mt-1.5 text-sm leading-relaxed text-[var(--text)]">
@@ -819,7 +1086,7 @@ export default function HomePage() {
                       </p>
                     </div>
                     <div className="rounded-2xl border border-[var(--border)] bg-[var(--card-elevated)] p-4">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--heading)]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[var(--brass)]">
                         Contact
                       </p>
                       <a
@@ -839,18 +1106,18 @@ export default function HomePage() {
                 <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                   <Link
                     to="/book"
-                    className="organic-primary-btn inline-flex flex-1 items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold hover:-translate-y-0.5"
+                    className="olive-btn inline-flex flex-1 items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold hover:-translate-y-0.5"
                   >
                     <Calendar className="h-4 w-4" />
-                    Reserve Your Chair
+                    Book your chair
                   </Link>
                   <a
                     href={salonInfo.map_url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-[var(--primary-border)] bg-transparent px-5 py-3.5 text-sm font-semibold text-[var(--heading)] transition-all duration-200 hover:bg-[var(--primary-soft)] active:scale-[0.975]"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-[var(--brass-line)] bg-transparent px-6 py-3.5 text-sm font-semibold text-[var(--heading)] transition-all duration-200 hover:bg-[var(--primary-soft)] active:scale-[0.975]"
                   >
-                    Get Directions
+                    Get directions
                     <ExternalLink className="h-4 w-4" />
                   </a>
                 </div>
@@ -866,24 +1133,24 @@ export default function HomePage() {
       <motion.div
         initial={{ y: 28, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.34, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--border)] bg-[var(--sticky-bar-bg)] px-4 py-3 backdrop-blur-xl md:hidden"
+        transition={{ duration: 0.36, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+        className="fixed bottom-0 left-0 right-0 z-40 border-t border-[var(--brass-line)] bg-[var(--sticky-bar-bg)] px-4 py-3 backdrop-blur-xl md:hidden"
       >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
-              Starting from
+            <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--brass)]">
+              SharpCut Studio
             </p>
-            <p className="text-base font-bold text-[var(--accent-text)] tabular-nums">
-              Rs 400
+            <p className="font-display text-sm font-medium text-[var(--heading)]">
+              Gulshan-e-Iqbal
             </p>
           </div>
           <Link
             to="/book"
-            className="organic-primary-btn inline-flex max-w-[230px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold"
+            className="olive-btn inline-flex max-w-[215px] flex-1 items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold"
           >
             <Calendar className="h-4 w-4" />
-            Book Appointment
+            Book your chair
           </Link>
         </div>
       </motion.div>

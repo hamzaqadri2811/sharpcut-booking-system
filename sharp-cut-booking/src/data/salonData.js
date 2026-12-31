@@ -212,3 +212,88 @@ export const workingHours = [
   },
 ]
 
+// Display-only editorial content for the homepage.
+export const marqueeItems = [
+  'Walk-ins welcome',
+  'Precision skin fades',
+  'Beard sculpting',
+  'Hot towel shaves',
+  'Scissor tailoring',
+  'Natural grey blending',
+  'Warm oil scalp massage',
+  'Gulshan-e-Iqbal · Karachi',
+]
+
+export const galleryItems = [
+  {
+    id: 'gal_interior',
+    src: '/images/shop-interior.jpg',
+    alt: 'SharpCut Studio interior with limewash plaster walls, arched brass mirrors, and cream leather barber chairs',
+    caption: 'The Lounge',
+    detail: 'Block 13-D · Daylight chairs',
+  },
+  {
+    id: 'gal_tools',
+    src: '/images/tools-flatlay.jpg',
+    alt: 'Brushed brass clippers, walnut straight razor, Japanese shears, brush, and folded olive linen towel',
+    caption: 'Heirloom Tools',
+    detail: 'Sanitized before every chair',
+  },
+  {
+    id: 'gal_fade',
+    src: '/images/style-fade.jpg',
+    alt: 'Crisp low skin fade portrait',
+    caption: 'Low Skin Fade',
+    detail: 'Clean taper & matte texture',
+  },
+  {
+    id: 'gal_beard',
+    src: '/images/style-beard.jpg',
+    alt: 'Sculpted beard portrait',
+    caption: 'Beard Architecture',
+    detail: 'Straight-razor cheek line',
+  },
+  {
+    id: 'gal_classic',
+    src: '/images/style-classic.jpg',
+    alt: 'Classic side-part haircut portrait',
+    caption: 'Classic Side Part',
+    detail: 'Effortless grow-out shape',
+  },
+  {
+    id: 'gal_shave',
+    src: '/images/style-shave.jpg',
+    alt: 'Traditional barber beard and shave ritual',
+    caption: 'Hot Towel Ritual',
+    detail: 'Calm finish & conditioning oil',
+  },
+]
+
+export const testimonials = [
+  {
+    id: 'rev_1',
+    quote:
+      'Finally a barbershop in Gulshan that feels calm and unhurried. Ahmed remembers my exact taper every single visit and the fade grows out cleanly for weeks.',
+    author: 'Tariq Mahmood',
+    role: 'Regular · Skin Fade',
+    rating: 5,
+  },
+  {
+    id: 'rev_2',
+    quote:
+      'Booked online in under a minute, walked in on time, zero waiting. Usman shaped my beard better than anywhere I have tried in Karachi.',
+    author: 'Saad Farooqui',
+    role: 'Haircut + Beard',
+    rating: 5,
+  },
+  {
+    id: 'rev_3',
+    quote:
+      'Warm towels, clean tools, quiet music, and honest pricing. It feels like a proper grooming lounge instead of a rushed neighborhood shop.',
+    author: 'Danish Siddiqui',
+    role: 'Classic Cut & Massage',
+    rating: 5,
+  },
+]
+
+

@@ -61,17 +61,16 @@ export default function AdminLoginPage() {
 
   return (
     <div className="subtle-grid-pattern flex min-h-screen flex-col justify-between bg-[var(--bg)] text-[var(--text)]">
-      {/* Deep Olive Header */}
-      <header className="border-b border-[var(--header-border)] bg-[var(--header-bg)] text-[var(--header-text)] backdrop-blur-xl">
-        <div className="mx-auto flex h-[68px] w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="border-b border-[var(--header-border)] bg-[var(--header-bg-solid)] text-[var(--header-text)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[70px] w-full max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <Link to="/" className="focus:outline-none">
-            <LogoMark onDark />
+            <LogoMark />
           </Link>
           <div className="flex items-center gap-2">
-            <ThemeToggle onDark className="h-9 w-9" />
+            <ThemeToggle className="h-9 w-9" />
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#F8F9F5]/25 bg-[#F8F9F5]/10 px-3.5 py-2 text-xs font-medium text-[#F8F9F5] transition-colors hover:bg-[#F8F9F5]/20"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--brass-line)] bg-[var(--card)] px-3.5 py-2 text-xs font-medium text-[var(--heading)] transition-colors hover:bg-[var(--primary-soft)]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span className="hidden sm:inline">Back to Studio</span>
@@ -81,33 +80,38 @@ export default function AdminLoginPage() {
         </div>
       </header>
 
-      <main className="mx-auto my-10 w-full max-w-md px-4">
-        <div
+      <main className="mx-auto my-12 w-full max-w-md px-4">
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
           style={{ boxShadow: 'var(--shadow-primary)' }}
-          className="rounded-3xl border border-[var(--border)] bg-[var(--card)]"
+          className="overflow-hidden rounded-3xl border border-[var(--brass-line)] bg-[var(--card)]"
         >
-          <div className="p-6 sm:p-8">
+          <div className="h-1 w-full bg-gradient-to-r from-[#35451F] via-[#B08D4C] to-[#556B2F]" />
+          <div className="p-7 sm:p-8">
             <div className="flex items-center gap-3.5">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary-soft)] text-[var(--heading)]">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[var(--brass-line)] bg-[var(--primary-soft)] text-[var(--primary)]">
                 <ShieldCheck className="h-6 w-6" />
               </span>
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--primary)]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[var(--brass)]">
                   Staff Access
                 </p>
-                <h1 className="font-display text-2xl font-semibold text-[var(--heading)]">
-                  Admin Portal
+                <h1 className="font-display text-2xl font-medium text-[var(--heading)]">
+                  Admin <span className="italic text-[var(--primary)]">portal</span>
                 </h1>
               </div>
             </div>
 
             <p className="mt-4 text-sm leading-relaxed text-[var(--muted)]">
-              Sign in to manage daily bookings, barber schedules, services, and studio working hours.
+              Sign in to review daily chairs, manage appointments, and oversee studio schedules.
             </p>
 
-            <div className="mt-5 flex items-center justify-between gap-3 rounded-xl border border-[var(--primary-border)] bg-[var(--primary-soft)] p-3.5">
+            <div className="mt-5 flex items-center justify-between gap-3 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] p-3.5">
               <p className="text-xs leading-relaxed text-[var(--text)]">
-                Portfolio demo: username demo, password demo1234
+                Portfolio demo: <span className="font-mono font-semibold">demo</span> /{' '}
+                <span className="font-mono font-semibold">demo1234</span>
               </p>
               <button
                 type="button"
@@ -116,7 +120,7 @@ export default function AdminLoginPage() {
                   setPassword('demo1234')
                   setError('')
                 }}
-                className="shrink-0 rounded-lg border border-[var(--border-strong)] bg-[var(--card)] px-3 py-2 text-xs font-semibold text-[var(--heading)] transition-colors hover:bg-[var(--bg)]"
+                className="shrink-0 rounded-full border border-[var(--brass-line)] bg-[var(--card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--heading)] transition-colors hover:bg-[var(--primary-soft)]"
               >
                 Fill form
               </button>
@@ -131,7 +135,7 @@ export default function AdminLoginPage() {
                   Username
                 </label>
                 <div className="relative">
-                  <UserRound className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
+                  <UserRound className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
                   <input
                     id="admin-username"
                     type="text"
@@ -140,22 +144,20 @@ export default function AdminLoginPage() {
                     placeholder="Enter your username"
                     autoComplete="username"
                     required
-                    className="input-focus-glow w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] py-3 pl-10 pr-4 text-sm text-[var(--text)] placeholder-[var(--subtle)] outline-none"
+                    className="input-focus-glow w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] py-3 pl-11 pr-4 text-sm text-[var(--text)] placeholder-[var(--subtle)] outline-none"
                   />
                 </div>
               </div>
 
               <div>
-                <div className="mb-1.5 flex items-center justify-between">
-                  <label
-                    htmlFor="admin-password"
-                    className="block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]"
-                  >
-                    Password
-                  </label>
-                </div>
+                <label
+                  htmlFor="admin-password"
+                  className="mb-1.5 block text-xs font-semibold uppercase tracking-[0.14em] text-[var(--text-secondary)]"
+                >
+                  Password
+                </label>
                 <div className="relative">
-                  <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--subtle)]" />
                   <input
                     id="admin-password"
                     type={showPassword ? 'text' : 'password'}
@@ -164,13 +166,13 @@ export default function AdminLoginPage() {
                     placeholder="Enter your password"
                     autoComplete="current-password"
                     required
-                    className="input-focus-glow w-full rounded-xl border border-[var(--border-strong)] bg-[var(--bg)] py-3 pl-10 pr-11 text-sm text-[var(--text)] placeholder-[var(--subtle)] outline-none"
+                    className="input-focus-glow w-full rounded-2xl border border-[var(--border-strong)] bg-[var(--bg)] py-3 pl-11 pr-11 text-sm text-[var(--text)] placeholder-[var(--subtle)] outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded p-1 text-[var(--subtle)] transition-colors hover:text-[var(--text)]"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--subtle)] transition-colors hover:text-[var(--text)]"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -183,7 +185,7 @@ export default function AdminLoginPage() {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 rounded accent-[#4A5D4E] dark:accent-[#9EB6A4]"
+                    className="h-4 w-4 rounded accent-[#556B2F] dark:accent-[#8FA65D]"
                   />
                   Remember this device
                 </label>
@@ -192,7 +194,7 @@ export default function AdminLoginPage() {
                   onClick={() =>
                     setError('Password reset is not available. Contact your studio administrator.')
                   }
-                  className="text-xs font-semibold text-[var(--heading)] hover:text-[var(--primary)] hover:underline"
+                  className="text-xs font-semibold text-[var(--primary)] hover:underline"
                 >
                   Forgot password?
                 </button>
@@ -207,9 +209,9 @@ export default function AdminLoginPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -6 }}
                     transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                    className="flex items-start gap-2.5 rounded-xl border border-[#A94B3C]/30 bg-[#A94B3C]/10 p-3.5 text-xs leading-relaxed text-[var(--text)]"
+                    className="flex items-start gap-2.5 rounded-2xl border border-[var(--danger-border)] bg-[var(--danger-soft)] p-3.5 text-xs leading-relaxed text-[var(--text)]"
                   >
-                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#A94B3C]" />
+                    <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--danger)]" />
                     <span>{error}</span>
                   </motion.div>
                 )}
@@ -218,7 +220,7 @@ export default function AdminLoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="organic-primary-btn mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-semibold hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-85"
+                className="olive-btn mt-2 flex w-full items-center justify-center gap-2 rounded-full px-6 py-3.5 text-sm font-semibold hover:-translate-y-0.5 disabled:cursor-wait disabled:opacity-85"
               >
                 {isLoading ? (
                   <>
@@ -226,16 +228,16 @@ export default function AdminLoginPage() {
                     Signing In…
                   </>
                 ) : (
-                  'Sign In to Dashboard'
+                  'Sign in to dashboard'
                 )}
               </button>
             </form>
 
-            <div className="mt-6 border-t border-[var(--border)] pt-4 text-center text-[11px] font-medium text-[var(--subtle)]">
-              Secure access for SharpCut Studio staff
+            <div className="receipt-light-divider mt-6 pt-4 text-center text-[11px] font-medium text-[var(--subtle)]">
+              Authorized access for SharpCut Studio staff
             </div>
           </div>
-        </div>
+        </motion.div>
       </main>
 
       <footer className="pb-6 text-center text-xs font-medium text-[var(--subtle)]">
