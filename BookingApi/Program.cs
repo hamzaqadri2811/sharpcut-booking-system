@@ -1,4 +1,5 @@
 using BookingApi.Data;
+using BookingApi.Time;
 using System.Security.Cryptography;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -70,6 +71,7 @@ else if (string.IsNullOrWhiteSpace(builder.Configuration["urls"]))
 
 builder.Services.AddControllers();
 builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(new SalonSchedule(builder.Configuration));
 builder.Services.AddDbContext<AppDbContext>(options =>
 {
     if (usePostgreSql)

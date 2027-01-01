@@ -14,12 +14,15 @@ import {
 } from 'lucide-react'
 import {
   createBarber,
+  createSalonClosure,
   createService,
   createTimeOff,
   deleteBarber,
+  deleteSalonClosure,
   deleteService,
   deleteTimeOff,
   getAdminBarbers,
+  getAdminClosures,
   getAdminServices,
   getAdminTimeOff,
   updateBarber,
@@ -157,6 +160,28 @@ function TimeOffWarning({ response }) {
   )
 }
 
+function ClosureWarning({ response }) {
+  if (!response?.warnings?.length) return null
+  return (
+    <div
+      role="alert"
+      className="rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] p-4 text-sm text-[var(--text)] sm:p-5"
+    >
+      <p className="font-semibold text-[var(--heading)]">Closure saved with a booking conflict</p>
+      {response.warnings.map((warning) => (
+        <p key={warning} className="mt-1.5 leading-relaxed">
+          {warning}
+        </p>
+      ))}
+      {response.affectedBookingReferenceCodes?.length > 0 && (
+        <p className="mt-2 font-mono text-xs font-semibold text-[var(--heading)]">
+          Affected references: {response.affectedBookingReferenceCodes.join(', ')}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function EmptyState({ children }) {
   return (
     <div className={`${cardClass} py-10 text-center`}>
@@ -174,12 +199,14 @@ export default function AdminManagementPanel({
   const [services, setServices] = useState([])
   const [barbers, setBarbers] = useState([])
   const [timeOff, setTimeOff] = useState([])
+  const [closures, setClosures] = useState([])
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [actionError, setActionError] = useState('')
   const [success, setSuccess] = useState('')
   const [timeOffWarning, setTimeOffWarning] = useState(null)
+  const [closureWarning, setClosureWarning] = useState(null)
   const [refreshKey, setRefreshKey] = useState(0)
   const [serviceEditId, setServiceEditId] = useState(null)
   const [barberEditId, setBarberEditId] = useState(null)
@@ -202,6 +229,10 @@ export default function AdminManagementPanel({
     endTime: '12:00',
     reason: '',
   }))
+  const [closureForm, setClosureForm] = useState(() => ({
+    date: salonDateString(new Date()),
+    reason: '',
+  }))
 
   useEffect(() => {
     let active = true
@@ -218,17 +249,19 @@ export default function AdminManagementPanel({
           ? getAdminBarbers(token).then((results) => {
               if (active) setBarbers(results)
             })
-          : Promise.all([
+          :             Promise.all([
               getAdminTimeOff(
                 salonDateString(new Date()),
                 getDateAfter(salonDateString(new Date()), 365),
                 token
               ),
               getAdminBarbers(token),
-            ]).then(([entries, barberResults]) => {
+              getAdminClosures(token),
+            ]).then(([entries, barberResults, closureResults]) => {
               if (active) {
                 setTimeOff(entries)
                 setBarbers(barberResults)
+                setClosures(closureResults)
               }
             })
 
@@ -254,6 +287,10 @@ export default function AdminManagementPanel({
   const barberNames = useMemo(
     () => new Map(barbers.map((barber) => [barber.id, barber.name])),
     [barbers]
+  )
+  const upcomingClosures = useMemo(
+    () => closures.filter((closure) => closure.date >= salonDateString(new Date())),
+    [closures]
   )
   const readOnly = isDemo
   const controlsDisabled = readOnly || saving
@@ -415,6 +452,7 @@ export default function AdminManagementPanel({
     setActionError('')
     setSuccess('')
     setTimeOffWarning(null)
+    setClosureWarning(null)
     try {
       const response = await createTimeOff(
         {
@@ -458,6 +496,56 @@ export default function AdminManagementPanel({
     }
   }
 
+  async function submitClosure(event) {
+    event.preventDefault()
+    if (controlsDisabled) return
+
+    setSaving(true)
+    setActionError('')
+    setSuccess('')
+    setTimeOffWarning(null)
+    setClosureWarning(null)
+    try {
+      const response = await createSalonClosure(
+        {
+          date: closureForm.date,
+          reason: closureForm.reason.trim() || null,
+        },
+        token
+      )
+      if (response.warnings?.length) {
+        setClosureWarning(response)
+      } else {
+        setSuccess('Salon closure saved.')
+      }
+      setClosureForm((current) => ({ ...current, reason: '' }))
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      reportActionError(requestError)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function removeClosure(closure) {
+    if (controlsDisabled) return
+    if (!window.confirm(`Delete the salon closure on ${closure.date}?`)) return
+
+    setSaving(true)
+    setActionError('')
+    setSuccess('')
+    setClosureWarning(null)
+    try {
+      await deleteSalonClosure(closure.id, token)
+      setSuccess('Salon closure deleted.')
+      setRefreshKey((current) => current + 1)
+    } catch (requestError) {
+      reportActionError(requestError)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   const header = {
     services: {
       icon: Scissors,
@@ -472,7 +560,7 @@ export default function AdminManagementPanel({
     timeoff: {
       icon: CalendarDays,
       title: 'Time off',
-      description: 'Block barber availability for planned time away.',
+      description: 'Manage barber time off and salon-wide closed days.',
     },
   }[section]
 
@@ -497,7 +585,7 @@ export default function AdminManagementPanel({
               ? `${services.length} ${services.length === 1 ? 'service' : 'services'}`
               : section === 'barbers'
                 ? `${barbers.length} ${barbers.length === 1 ? 'barber' : 'barbers'}`
-                : `${timeOff.length} ${timeOff.length === 1 ? 'entry' : 'entries'}`}
+                : `${timeOff.length} time-off · ${upcomingClosures.length} closed days`}
           </span>
         )}
       </div>
@@ -505,6 +593,7 @@ export default function AdminManagementPanel({
       <ErrorNotice>{actionError || loadError}</ErrorNotice>
       <SuccessNotice>{success}</SuccessNotice>
       <TimeOffWarning response={timeOffWarning} />
+      <ClosureWarning response={closureWarning} />
 
       {loading ? (
         <div className={`${cardClass} flex items-center justify-center gap-2 py-12 text-sm text-[var(--muted)]`}>
@@ -751,6 +840,7 @@ export default function AdminManagementPanel({
           </div>
         </div>
       ) : (
+        <div className="space-y-6">
         <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
           <form onSubmit={submitTimeOff} className={`${cardClass} space-y-4`}>
             <h3 className="font-display text-xl text-[var(--heading)]">Add time off</h3>
@@ -897,6 +987,92 @@ export default function AdminManagementPanel({
               ))
             )}
           </div>
+        </div>
+        <section className="space-y-4">
+          <div>
+            <h3 className="font-display text-2xl text-[var(--heading)]">Salon Closed Days</h3>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Close the salon for a date. Existing confirmed bookings are retained and listed as a warning.
+            </p>
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <form onSubmit={submitClosure} className={`${cardClass} space-y-4`}>
+              <h4 className="font-display text-xl text-[var(--heading)]">Add salon closure</h4>
+              <Field label="Closure date">
+                <input
+                  className={fieldClass}
+                  type="date"
+                  value={closureForm.date}
+                  onChange={(event) =>
+                    setClosureForm((current) => ({ ...current, date: event.target.value }))
+                  }
+                  required
+                  disabled={controlsDisabled}
+                />
+              </Field>
+              <Field label="Reason (optional)">
+                <input
+                  className={fieldClass}
+                  value={closureForm.reason}
+                  onChange={(event) =>
+                    setClosureForm((current) => ({ ...current, reason: event.target.value }))
+                  }
+                  maxLength={500}
+                  disabled={controlsDisabled}
+                />
+              </Field>
+              <button
+                type="submit"
+                disabled={controlsDisabled}
+                className="olive-btn inline-flex w-full items-center justify-center gap-2 rounded-full px-5 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                Add closed day
+              </button>
+            </form>
+
+            <div className="grid content-start gap-3">
+              {upcomingClosures.length === 0 ? (
+                <EmptyState>No upcoming salon closures.</EmptyState>
+              ) : (
+                upcomingClosures.map((closure) => (
+                  <article key={closure.id} className={cardClass}>
+                    <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                      <div>
+                        <p className="font-display text-xl text-[var(--heading)]">Salon closed</p>
+                        <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--primary)]">
+                          <CalendarDays className="h-3.5 w-3.5" />
+                          {new Date(`${closure.date}T00:00:00`).toLocaleDateString('en-PK', {
+                            weekday: 'short',
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })}
+                        </p>
+                      </div>
+                    </div>
+                    {closure.reason && (
+                      <p className="mt-3 text-sm leading-relaxed text-[var(--muted)]">
+                        {closure.reason}
+                      </p>
+                    )}
+                    <div className="mt-4 flex justify-end border-t border-[var(--border)] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => removeClosure(closure)}
+                        disabled={controlsDisabled}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-[var(--danger-border)] px-3.5 py-2 text-xs font-semibold text-[var(--danger)] hover:bg-[var(--danger-soft)] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Delete
+                      </button>
+                    </div>
+                  </article>
+                ))
+              )}
+            </div>
+          </div>
+        </section>
         </div>
       )}
     </section>

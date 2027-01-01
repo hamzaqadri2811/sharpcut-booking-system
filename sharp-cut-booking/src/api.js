@@ -186,3 +186,21 @@ export function deleteTimeOff(id, token) {
     method: 'DELETE',
   })
 }
+
+export function getAdminClosures(token) {
+  return adminRequest('/api/closures', token)
+}
+
+export function createSalonClosure(payload, token) {
+  return adminRequest('/api/closures', token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteSalonClosure(id, token) {
+  return adminRequest(`/api/closures/${encodeURIComponent(id)}`, token, {
+    method: 'DELETE',
+  })
+}

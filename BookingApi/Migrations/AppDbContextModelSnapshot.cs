@@ -163,6 +163,29 @@ namespace BookingApi.Migrations
                     b.ToTable("Bookings");
                 });
 
+            modelBuilder.Entity("BookingApi.Models.SalonClosure", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Date")
+                        .IsUnique();
+
+                    b.ToTable("SalonClosures");
+                });
+
             modelBuilder.Entity("BookingApi.Models.Service", b =>
                 {
                     b.Property<int>("Id")

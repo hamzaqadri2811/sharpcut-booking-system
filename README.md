@@ -62,6 +62,8 @@ dotnet run --launch-profile http
 
 The local API listens on `http://localhost:5134`. To enable the read-only portfolio demo login (`demo` / `demo1234`) and demo seeding for a fresh database, set `DEMO_MODE=true` in the API process environment before starting it.
 
+Weekly salon closures are configured in `BookingApi/appsettings.json` with `ClosedDaysOfWeek`, using day names such as `["Sunday"]`. The default is an empty list, so no weekday is closed unless configured. Environment-based configuration can use keys such as `ClosedDaysOfWeek__0=Sunday`. Date-specific closures are managed in the admin dashboard under Time Off; their reason is not returned by public availability.
+
 ### Frontend
 
 Requirements: Node.js 20+ and npm.
@@ -93,6 +95,7 @@ Configure these names in your API host's environment/secrets settings, then rest
 ## Engineering highlights
 
 - Concurrent booking requests for the same barber are serialized with a SQL Server application lock or a PostgreSQL transaction-scoped advisory lock.
+- Booking creation and salon closure changes also serialize on the appointment date so a closure cannot race with a new booking.
 - Public booking lookup requires both a reference code and phone match and returns only customer-facing booking details.
 - Rate limits protect admin login, public booking lookup, and booking creation.
 - Demo mode seeds fresh, fictional booking data only when the bookings table is empty and issues a read-only demo role.

@@ -13,7 +13,9 @@ namespace BookingApi.Controllers;
 
 [ApiController]
 [Route("api/bookings")]
-public class BookingsController(AppDbContext dbContext) : ControllerBase
+public class BookingsController(
+    AppDbContext dbContext,
+    SalonSchedule salonSchedule) : ControllerBase
 {
     private const string BookingLookupNotFoundMessage =
         "Booking not found. Check your reference code and phone number.";
@@ -126,14 +128,36 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
             return BadRequest(new { message = scheduleError });
         }
 
+        var bookingDate = DateOnly.FromDateTime(dto.StartTime);
+        if (salonSchedule.IsClosed(bookingDate))
+        {
+            return Conflict(new { message = $"{salonSchedule.GetClosedMessage(bookingDate)}." });
+        }
+
         var endTime = dto.StartTime.AddMinutes(service.DurationMinutes);
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
+        if (!await SalonDateLock.AcquireAsync(dbContext, bookingDate))
+        {
+            await transaction.RollbackAsync();
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new { message = "Booking could not be secured. Please retry the request." });
+        }
+
         if (!await BarberLock.AcquireAsync(dbContext, barber.Id))
         {
             await transaction.RollbackAsync();
             return StatusCode(
                 StatusCodes.Status503ServiceUnavailable,
                 new { message = "Booking could not be secured. Please retry the request." });
+        }
+
+        if (await dbContext.SalonClosures.AnyAsync(closure => closure.Date == bookingDate))
+        {
+            return Conflict(new
+            {
+                message = "Salon is closed on this day. Please choose another date."
+            });
         }
 
         var hasOverlap = await dbContext.Bookings.AnyAsync(booking =>
@@ -147,7 +171,6 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
             return Conflict(new { message = "This barber already has a confirmed booking during that time." });
         }
 
-        var bookingDate = DateOnly.FromDateTime(dto.StartTime);
         var slotStart = TimeOnly.FromDateTime(dto.StartTime);
         var slotEnd = TimeOnly.FromDateTime(endTime);
         var hasTimeOff = await dbContext.BarberTimeOff.AnyAsync(timeOff =>

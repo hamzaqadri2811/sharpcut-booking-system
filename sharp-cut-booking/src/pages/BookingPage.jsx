@@ -560,6 +560,7 @@ export default function BookingPage() {
   const [services, setServices] = useState([])
   const [barbers, setBarbers] = useState([])
   const [allBookings, setAllBookings] = useState([])
+  const [dateClosedMessage, setDateClosedMessage] = useState('')
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogLoaded, setCatalogLoaded] = useState(false)
   const [catalogError, setCatalogError] = useState('')
@@ -651,11 +652,18 @@ export default function BookingPage() {
     let active = true
     setBookingsLoading(true)
     setBookingsError('')
+    setDateClosedMessage('')
 
     getAvailability(selectedDate)
       .then((availability) => {
         if (active) {
-          setAllBookings(availability.map((booking) => mapAvailabilityForSlots(booking, selectedDate)))
+          const closure = availability.find((entry) => entry.closed)
+          setDateClosedMessage(closure?.closedMessage || '')
+          setAllBookings(
+            availability
+              .filter((entry) => !entry.closed)
+              .map((booking) => mapAvailabilityForSlots(booking, selectedDate))
+          )
         }
       })
       .catch((error) => {
@@ -723,7 +731,7 @@ export default function BookingPage() {
 
   const afternoonSlots = slots.filter((s) => s.period === 'afternoon')
   const eveningSlots = slots.filter((s) => s.period === 'evening')
-  const availableCount = slots.filter((s) => !s.disabled).length
+  const availableCount = dateClosedMessage ? 0 : slots.filter((s) => !s.disabled).length
 
   const selectedSlotObj = useMemo(
     () => slots.find((s) => s.time === selectedTime && !s.disabled) || null,
@@ -758,7 +766,9 @@ export default function BookingPage() {
   function canProceedFromStep(currentStep) {
     if (currentStep === 1) return Boolean(selectedService)
     if (currentStep === 2) return Boolean(selectedBarberId)
-    if (currentStep === 3) return Boolean(selectedDate && selectedSlotObj) && !bookingsLoading
+    if (currentStep === 3) {
+      return Boolean(selectedDate && selectedSlotObj) && !bookingsLoading && !dateClosedMessage
+    }
     if (currentStep === 4) return true
     return false
   }
@@ -1450,27 +1460,6 @@ export default function BookingPage() {
                           </div>
                         </div>
 
-                        {selectedBarber &&
-                          selectedBarberTimeOff.length > 0 &&
-                          !bookingsLoading &&
-                          !bookingsError && (
-                            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text)]">
-                              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brass)]" />
-                              <span>
-                                {selectedBarber.name} is off{' '}
-                                {selectedBarberHasFullDayOff
-                                  ? 'this day'
-                                  : selectedBarberTimeOff
-                                      .map(
-                                        (entry) =>
-                                          `${formatTime12h(entry.start_time)} – ${formatTime12h(entry.end_time)}`
-                                      )
-                                      .join(', ')}
-                                . Choose another time, barber, or date.
-                              </span>
-                            </div>
-                          )}
-
                         {bookingsError ? (
                           <div
                             role="alert"
@@ -1501,8 +1490,37 @@ export default function BookingPage() {
                             <span className="sr-only">Loading time slots…</span>
                             <SlotGridSkeleton />
                           </div>
+                        ) : dateClosedMessage ? (
+                          <div
+                            role="status"
+                            className="mt-5 flex items-start gap-2.5 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] px-4 py-4 text-sm leading-relaxed text-[var(--text)]"
+                          >
+                            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brass)]" />
+                            <span>
+                              <strong className="font-semibold">{dateClosedMessage}.</strong>{' '}
+                              Please choose another date.
+                            </span>
+                          </div>
                         ) : (
                           <>
+                            {selectedBarber && selectedBarberTimeOff.length > 0 && (
+                              <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text)]">
+                                <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brass)]" />
+                                <span>
+                                  {selectedBarber.name} is off{' '}
+                                  {selectedBarberHasFullDayOff
+                                    ? 'this day'
+                                    : selectedBarberTimeOff
+                                        .map(
+                                          (entry) =>
+                                            `${formatTime12h(entry.start_time)} – ${formatTime12h(entry.end_time)}`
+                                        )
+                                        .join(', ')}
+                                  . Choose another time, barber, or date.
+                                </span>
+                              </div>
+                            )}
+
                             <div className="mt-5">
                               <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[var(--brass)]">
                                 Morning &amp; Afternoon

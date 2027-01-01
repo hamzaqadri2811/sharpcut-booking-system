@@ -9,7 +9,9 @@ namespace BookingApi.Controllers;
 
 [ApiController]
 [Route("api/availability")]
-public class AvailabilityController(AppDbContext dbContext) : ControllerBase
+public class AvailabilityController(
+    AppDbContext dbContext,
+    SalonSchedule salonSchedule) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IEnumerable<AvailabilityResponseDto>>> GetByDate(
@@ -24,6 +26,32 @@ public class AvailabilityController(AppDbContext dbContext) : ControllerBase
                 out var filterDate))
         {
             return BadRequest(new { message = "date is required and must use the yyyy-MM-dd format." });
+        }
+
+        if (salonSchedule.IsClosed(filterDate))
+        {
+            return Ok(new[]
+            {
+                new AvailabilityResponseDto
+                {
+                    Closed = true,
+                    ClosedMessage = salonSchedule.GetClosedMessage(filterDate)
+                }
+            });
+        }
+
+        if (await dbContext.SalonClosures
+                .AsNoTracking()
+                .AnyAsync(closure => closure.Date == filterDate))
+        {
+            return Ok(new[]
+            {
+                new AvailabilityResponseDto
+                {
+                    Closed = true,
+                    ClosedMessage = "Salon is closed on this day"
+                }
+            });
         }
 
         var startOfDay = filterDate.ToDateTime(TimeOnly.MinValue);

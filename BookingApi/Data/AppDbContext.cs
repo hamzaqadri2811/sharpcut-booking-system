@@ -13,6 +13,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<BarberTimeOff> BarberTimeOff => Set<BarberTimeOff>();
 
+    public DbSet<SalonClosure> SalonClosures => Set<SalonClosure>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Service>()
@@ -31,6 +33,14 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<BarberTimeOff>()
             .HasIndex(timeOff => new { timeOff.BarberId, timeOff.Date });
+
+        modelBuilder.Entity<SalonClosure>()
+            .Property(closure => closure.Reason)
+            .HasMaxLength(500);
+
+        modelBuilder.Entity<SalonClosure>()
+            .HasIndex(closure => closure.Date)
+            .IsUnique();
 
         modelBuilder.Entity<Service>()
             .HasMany(service => service.Bookings)
