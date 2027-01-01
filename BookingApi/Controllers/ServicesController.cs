@@ -24,7 +24,7 @@ public class ServicesController(AppDbContext dbContext) : ControllerBase
     }
 
     [HttpGet("all")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Demo")]
     public async Task<ActionResult<IEnumerable<ServiceResponseDto>>> GetAllForAdmin()
     {
         var services = await dbContext.Services

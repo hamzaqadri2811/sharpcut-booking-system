@@ -19,40 +19,31 @@ public class AuthController(IConfiguration configuration) : ControllerBase
     [EnableRateLimiting("admin-login")]
     public ActionResult<AuthTokenResponseDto> Login(AuthLoginDto request)
     {
+        var configuredUsername = configuration["ADMIN_USERNAME"] ??
+            configuration["Admin:Username"];
+        var configuredPassword = configuration["ADMIN_PASSWORD"] ??
+            configuration["Admin:Password"];
+        var hasAdminCredentials = !string.IsNullOrWhiteSpace(configuredUsername) &&
+            !string.IsNullOrWhiteSpace(configuredPassword);
+        var isAdminLogin = hasAdminCredentials &&
+            (FixedTimeEquals(request.Username, configuredUsername!) &
+             FixedTimeEquals(request.Password, configuredPassword!));
         var isDemoLogin = configuration.GetValue<bool>("DemoMode") &&
             (FixedTimeEquals(request.Username, "demo") &
              FixedTimeEquals(request.Password, "demo1234"));
 
-        string tokenUsername;
-        string role;
-        if (isDemoLogin)
+        if (!hasAdminCredentials && !isDemoLogin)
         {
-            tokenUsername = "demo";
-            role = "Demo";
+            throw new InvalidOperationException("Admin credentials are not configured.");
         }
-        else
+
+        if (!isAdminLogin && !isDemoLogin)
         {
-            var configuredUsername = configuration["ADMIN_USERNAME"] ??
-                configuration["Admin:Username"];
-            var configuredPassword = configuration["ADMIN_PASSWORD"] ??
-                configuration["Admin:Password"];
-
-            if (string.IsNullOrWhiteSpace(configuredUsername) ||
-                string.IsNullOrWhiteSpace(configuredPassword))
-            {
-                throw new InvalidOperationException("Admin credentials are not configured.");
-            }
-
-            var usernameMatches = FixedTimeEquals(request.Username, configuredUsername);
-            var passwordMatches = FixedTimeEquals(request.Password, configuredPassword);
-            if (!(usernameMatches & passwordMatches))
-            {
-                return Unauthorized(new { message = "Invalid username or password." });
-            }
-
-            tokenUsername = configuredUsername;
-            role = "Admin";
+            return Unauthorized(new { message = "Invalid username or password." });
         }
+
+        var tokenUsername = isAdminLogin ? configuredUsername! : "demo";
+        var role = isAdminLogin ? "Admin" : "Demo";
 
         var jwtKey = configuration["Jwt:Key"];
         if (string.IsNullOrWhiteSpace(jwtKey))

@@ -24,7 +24,7 @@ public class BarbersController(AppDbContext dbContext) : ControllerBase
     }
 
     [HttpGet("all")]
-    [Authorize(Roles = "Admin")]
+    [Authorize(Roles = "Admin,Demo")]
     public async Task<ActionResult<IEnumerable<BarberResponseDto>>> GetAllForAdmin()
     {
         var barbers = await dbContext.Barbers

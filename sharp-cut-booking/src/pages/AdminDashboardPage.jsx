@@ -17,6 +17,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { cancelBooking, getAdminBookings, getServices } from '../api'
+import AdminManagementPanel from '../components/admin/AdminManagementPanel'
 import LogoMark from '../components/LogoMark'
 import ThemeToggle from '../components/ThemeToggle'
 
@@ -51,6 +52,21 @@ function readAdminToken() {
     window.localStorage.getItem(ADMIN_TOKEN_KEY) ||
     window.sessionStorage.getItem(ADMIN_TOKEN_KEY)
   )
+}
+
+function isDemoToken(token) {
+  try {
+    const encodedPayload = token.split('.')[1]
+      .replace(/-/g, '+')
+      .replace(/_/g, '/')
+      .padEnd(Math.ceil(token.split('.')[1].length / 4) * 4, '=')
+    const payload = JSON.parse(window.atob(encodedPayload))
+    const role =
+      payload.role || payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role']
+    return Array.isArray(role) ? role.includes('Demo') : role === 'Demo'
+  } catch {
+    return false
+  }
 }
 
 function StatusPill({ status }) {
@@ -129,7 +145,9 @@ function MobileDetail({ icon: Icon, label, children }) {
 export default function AdminDashboardPage() {
   const navigate = useNavigate()
   const [token, setToken] = useState(null)
+  const [isDemo, setIsDemo] = useState(false)
   const [authReady, setAuthReady] = useState(false)
+  const [activeTab, setActiveTab] = useState('bookings')
   const [date, setDate] = useState(() => toLocalDateString(new Date()))
   const [bookings, setBookings] = useState([])
   const [services, setServices] = useState([])
@@ -154,6 +172,7 @@ export default function AdminDashboardPage() {
       navigate('/admin', { replace: true })
     } else {
       setToken(savedToken)
+      setIsDemo(isDemoToken(savedToken))
     }
     setAuthReady(true)
   }, [navigate])
@@ -321,6 +340,54 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        <nav
+          aria-label="Admin sections"
+          role="tablist"
+          className="mt-7 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap"
+        >
+          {[
+            { id: 'bookings', label: 'Bookings', icon: CalendarDays },
+            { id: 'services', label: 'Services', icon: Scissors },
+            { id: 'barbers', label: 'Barbers', icon: UserRound },
+            { id: 'timeoff', label: 'Time Off', icon: Clock3 },
+          ].map(({ id, label, icon: Icon }) => {
+            const selected = activeTab === id
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-controls="admin-tab-panel"
+                onClick={() => {
+                  setActiveTab(id)
+                  setActionError('')
+                }}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors sm:min-w-[132px] ${
+                  selected
+                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--on-primary)] shadow-[var(--shadow-accent)]'
+                    : 'border-[var(--brass-line)] bg-[var(--card)] text-[var(--heading)] hover:bg-[var(--primary-soft)]'
+                }`}
+              >
+                <Icon className="h-4 w-4" />
+                {label}
+              </button>
+            )
+          })}
+        </nav>
+
+        {isDemo && (
+          <div
+            role="note"
+            className="mt-4 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] px-4 py-3 text-sm font-medium text-[var(--heading)]"
+          >
+            Demo account is read-only. Log in as admin to make changes.
+          </div>
+        )}
+
+        <div id="admin-tab-panel" role="tabpanel" className="outline-none">
+          {activeTab === 'bookings' ? (
+            <>
         <section className="mt-8 grid gap-4 sm:grid-cols-3">
           <SummaryCard icon={CalendarDays} label="Total bookings" value={summary.total} />
           <SummaryCard icon={CheckCircle2} label="Confirmed" value={summary.confirmed} />
@@ -464,7 +531,7 @@ export default function AdminDashboardPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleCancel(booking)}
-                                  disabled={cancellingId === booking.id}
+                                  disabled={isDemo || cancellingId === booking.id}
                                   className="inline-flex items-center gap-1.5 rounded-full border border-[var(--danger-border)] px-3.5 py-1.5 text-xs font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)] disabled:cursor-wait disabled:opacity-60"
                                 >
                                   <XCircle className="h-3.5 w-3.5" />
@@ -535,7 +602,7 @@ export default function AdminDashboardPage() {
                         <button
                           type="button"
                           onClick={() => handleCancel(booking)}
-                          disabled={cancellingId === booking.id}
+                          disabled={isDemo || cancellingId === booking.id}
                           className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full border border-[var(--danger-border)] px-4 py-2.5 text-xs font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger-soft)] disabled:cursor-wait disabled:opacity-60"
                         >
                           <XCircle className="h-3.5 w-3.5" />
@@ -549,6 +616,16 @@ export default function AdminDashboardPage() {
             </>
           )}
         </section>
+            </>
+          ) : (
+            <AdminManagementPanel
+              section={activeTab}
+              token={token}
+              isDemo={isDemo}
+              onUnauthorized={expireSession}
+            />
+          )}
+        </div>
       </main>
 
       <footer className="border-t border-[var(--footer-border)] bg-[var(--footer-bg)] px-4 py-5 text-center text-xs font-medium text-[var(--footer-muted)]">

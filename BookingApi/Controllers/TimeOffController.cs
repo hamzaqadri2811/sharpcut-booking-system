@@ -11,10 +11,10 @@ namespace BookingApi.Controllers;
 
 [ApiController]
 [Route("api/timeoff")]
-[Authorize(Roles = "Admin")]
 public class TimeOffController(AppDbContext dbContext) : ControllerBase
 {
     [HttpGet]
+    [Authorize(Roles = "Admin,Demo")]
     public async Task<ActionResult<IEnumerable<BarberTimeOffResponseDto>>> GetByDateRange(
         [FromQuery] string? from,
         [FromQuery] string? to)
@@ -44,6 +44,7 @@ public class TimeOffController(AppDbContext dbContext) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     public async Task<ActionResult<BarberTimeOffCreateResponseDto>> Create(
         BarberTimeOffCreateDto dto)
     {
@@ -156,6 +157,7 @@ public class TimeOffController(AppDbContext dbContext) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id)
     {
         var timeOff = await dbContext.BarberTimeOff

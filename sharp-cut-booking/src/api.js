@@ -105,3 +105,84 @@ export function cancelBooking(id, token) {
     headers: { Authorization: `Bearer ${token}` },
   })
 }
+
+function adminRequest(path, token, options = {}) {
+  return request(path, {
+    ...options,
+    headers: {
+      ...options.headers,
+      Authorization: `Bearer ${token}`,
+    },
+  })
+}
+
+export function getAdminServices(token) {
+  return adminRequest('/api/services/all', token)
+}
+
+export function createService(payload, token) {
+  return adminRequest('/api/services', token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateService(id, payload, token) {
+  return adminRequest(`/api/services/${encodeURIComponent(id)}`, token, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteService(id, token) {
+  return adminRequest(`/api/services/${encodeURIComponent(id)}`, token, {
+    method: 'DELETE',
+  })
+}
+
+export function getAdminBarbers(token) {
+  return adminRequest('/api/barbers/all', token)
+}
+
+export function createBarber(payload, token) {
+  return adminRequest('/api/barbers', token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function updateBarber(id, payload, token) {
+  return adminRequest(`/api/barbers/${encodeURIComponent(id)}`, token, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteBarber(id, token) {
+  return adminRequest(`/api/barbers/${encodeURIComponent(id)}`, token, {
+    method: 'DELETE',
+  })
+}
+
+export function getAdminTimeOff(from, to, token) {
+  const query = `from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`
+  return adminRequest(`/api/timeoff?${query}`, token)
+}
+
+export function createTimeOff(payload, token) {
+  return adminRequest('/api/timeoff', token, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+}
+
+export function deleteTimeOff(id, token) {
+  return adminRequest(`/api/timeoff/${encodeURIComponent(id)}`, token, {
+    method: 'DELETE',
+  })
+}

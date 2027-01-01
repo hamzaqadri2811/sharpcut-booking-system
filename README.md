@@ -46,13 +46,21 @@ Set the JWT signing key and real admin credentials in .NET user-secrets (never c
 ```powershell
 cd BookingApi
 dotnet user-secrets set "Jwt:Key" "<locally-generated-signing-key>"
-dotnet user-secrets set "Admin:Username" "<local-admin-username>"
-dotnet user-secrets set "Admin:Password" "<local-admin-password>"
+dotnet user-secrets set "ADMIN_USERNAME" "<local-admin-username>"
+dotnet user-secrets set "ADMIN_PASSWORD" "<local-admin-password>"
 dotnet ef database update
 dotnet run --launch-profile http
 ```
 
-The local API listens on `http://localhost:5134`. To enable portfolio demo seeding for a fresh database, set `DEMO_MODE=true` in the API process environment before starting it.
+The API also reads `ADMIN_USERNAME` and `ADMIN_PASSWORD` from the process environment. For a one-session PowerShell run instead of user-secrets:
+
+```powershell
+$env:ADMIN_USERNAME = "<local-admin-username>"
+$env:ADMIN_PASSWORD = "<local-admin-password>"
+dotnet run --launch-profile http
+```
+
+The local API listens on `http://localhost:5134`. To enable the read-only portfolio demo login (`demo` / `demo1234`) and demo seeding for a fresh database, set `DEMO_MODE=true` in the API process environment before starting it.
 
 ### Frontend
 
@@ -69,7 +77,7 @@ The frontend runs on `http://localhost:5173`. Its API URL comes from `VITE_API_U
 
 ## Deployment environment variables
 
-Configure these names in the deployment environment; do not put credentials in the repository:
+Configure these names in your API host's environment/secrets settings, then restart or redeploy the API. Do not put credentials in the repository or frontend `.env`:
 
 - `DATABASE_URL`
 - `PORT`
