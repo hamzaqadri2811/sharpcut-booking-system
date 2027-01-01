@@ -39,6 +39,7 @@ import {
   formatTime12h,
   generateTimeSlots,
   getNextSevenDays,
+  timeToMinutes,
 } from '../utils/slots'
 import { BARBER_INITIAL_STYLE, SERVICE_ACCENTS } from '../utils/visualAccents'
 import { createBooking, getAvailability, getBarbers, getServices } from '../api'
@@ -116,12 +117,14 @@ function getApiTime(value) {
 }
 
 function mapAvailabilityForSlots(booking, selectedDate) {
+  const type = booking.type === 'timeoff' ? 'timeoff' : 'booking'
   return {
     barber_id: booking.barberId,
     booking_date: selectedDate,
-    start_time: getApiTime(booking.startTime),
-    end_time: getApiTime(booking.endTime),
-    status: 'confirmed',
+    start_time: getApiTime(booking.startTime ?? booking.start),
+    end_time: getApiTime(booking.endTime ?? booking.end),
+    status: type === 'timeoff' ? 'timeoff' : 'confirmed',
+    type,
   }
 }
 
@@ -680,6 +683,30 @@ export default function BookingPage() {
     () => nextSevenDays.find((d) => d.isoDate === selectedDate) || nextSevenDays[0],
     [nextSevenDays, selectedDate]
   )
+  const selectedBarberTimeOff = useMemo(
+    () =>
+      selectedBarber
+        ? allBookings.filter(
+            (booking) =>
+              booking.type === 'timeoff' &&
+              booking.barber_id === selectedBarber.id &&
+              booking.booking_date === selectedDate
+          )
+        : [],
+    [allBookings, selectedBarber, selectedDate]
+  )
+  const selectedBarberHasFullDayOff = useMemo(() => {
+    const schedule = workingHours.find((day) => day.day_of_week === selectedDayInfo.dayOfWeek)
+    if (!schedule) return false
+
+    const openMinutes = timeToMinutes(schedule.open_time)
+    const closeMinutes = timeToMinutes(schedule.close_time)
+    return selectedBarberTimeOff.some(
+      (entry) =>
+        timeToMinutes(entry.start_time) <= openMinutes &&
+        timeToMinutes(entry.end_time) >= closeMinutes
+    )
+  }, [selectedBarberTimeOff, selectedDayInfo])
 
   const slots = useMemo(
     () =>
@@ -688,9 +715,10 @@ export default function BookingPage() {
         barberId: selectedBarberId,
         service: selectedService,
         allBookings,
+        barberList: barbers,
         intervalMinutes: salonInfo.slot_interval_minutes,
       }),
-    [selectedDate, selectedBarberId, selectedService, allBookings]
+    [selectedDate, selectedBarberId, selectedService, allBookings, barbers]
   )
 
   const afternoonSlots = slots.filter((s) => s.period === 'afternoon')
@@ -1421,6 +1449,27 @@ export default function BookingPage() {
                             </span>
                           </div>
                         </div>
+
+                        {selectedBarber &&
+                          selectedBarberTimeOff.length > 0 &&
+                          !bookingsLoading &&
+                          !bookingsError && (
+                            <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[var(--brass-line)] bg-[var(--brass-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text)]">
+                              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--brass)]" />
+                              <span>
+                                {selectedBarber.name} is off{' '}
+                                {selectedBarberHasFullDayOff
+                                  ? 'this day'
+                                  : selectedBarberTimeOff
+                                      .map(
+                                        (entry) =>
+                                          `${formatTime12h(entry.start_time)} – ${formatTime12h(entry.end_time)}`
+                                      )
+                                      .join(', ')}
+                                . Choose another time, barber, or date.
+                              </span>
+                            </div>
+                          )}
 
                         {bookingsError ? (
                           <div

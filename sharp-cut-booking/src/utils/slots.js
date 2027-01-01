@@ -147,9 +147,9 @@ export function getLiveSalonStatus(now = new Date()) {
 }
 
 /**
- * Checks whether a single barber is free during [startMin, startMin + duration) on isoDate.
+ * Checks whether a single barber is booked or off during the requested interval.
  */
-function isBarberBookedAt(
+function isBarberUnavailableAt(
   allBookings,
   barberId,
   isoDate,
@@ -158,11 +158,10 @@ function isBarberBookedAt(
   fallbackInterval
 ) {
   return allBookings.some((bk) => {
-    if (bk.status === 'cancelled') return false
+    if (bk.type !== 'timeoff' && bk.status === 'cancelled') return false
     if (bk.booking_date !== isoDate) return false
     if (bk.barber_id !== barberId) return false
     const bkStart = timeToMinutes(bk.start_time)
-    // Match exact slot start or overlapping slot window
     const bkEnd = timeToMinutes(bk.end_time || minutesToTime(bkStart + fallbackInterval))
     return slotStartMin < bkEnd && slotStartMin + appointmentDuration > bkStart
   })
@@ -175,8 +174,8 @@ function isBarberBookedAt(
  * Rules enforced:
  * 1. Friday 1:00 PM - 3:00 PM slots are HIDDEN (omitted from result array).
  * 2. Past time slots on today's date are marked disabled with reason: 'past'.
- * 3. Booked slots are marked disabled with reason: 'booked'.
- *    - When barberId === 'any', a slot is booked only if ALL active barbers are booked.
+ * 3. Slots overlapping a confirmed booking or time off are disabled with reason: 'booked'.
+ *    - When barberId === 'any', a slot is unavailable only if ALL active barbers are unavailable.
  * 4. Slots that extend past closing time or into Friday Jummah break are marked disabled with reason: 'unavailable'.
  */
 export function generateTimeSlots({
@@ -184,6 +183,7 @@ export function generateTimeSlots({
   barberId,
   service,
   allBookings,
+  barberList = barbers,
   now = new Date(),
   intervalMinutes = 30,
 }) {
@@ -201,7 +201,7 @@ export function generateTimeSlots({
   const todayDate = `${salonNow.year}-${String(salonNow.month).padStart(2, '0')}-${String(salonNow.day).padStart(2, '0')}`
   const isToday = isoDate === todayDate
   const nowMinutes = salonNow.hour * 60 + salonNow.minute
-  const activeBarbers = barbers.filter((b) => b.is_active)
+  const activeBarbers = barberList.filter((b) => b.is_active)
 
   const slots = []
 
@@ -220,12 +220,12 @@ export function generateTimeSlots({
 
     // Determine which barbers are free at this slot
     const freeBarbers = activeBarbers.filter(
-      (b) => !isBarberBookedAt(allBookings, b.id, isoDate, startMin, duration, intervalMinutes)
+      (b) => !isBarberUnavailableAt(allBookings, b.id, isoDate, startMin, duration, intervalMinutes)
     )
 
     const isBooked =
       barberId && barberId !== 'any'
-        ? isBarberBookedAt(allBookings, barberId, isoDate, startMin, duration, intervalMinutes)
+        ? isBarberUnavailableAt(allBookings, barberId, isoDate, startMin, duration, intervalMinutes)
         : freeBarbers.length === 0
 
     // Check if the chosen service duration would overflow past close or into Friday break
