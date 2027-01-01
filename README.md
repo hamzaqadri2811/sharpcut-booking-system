@@ -82,15 +82,18 @@ The frontend runs on `http://localhost:5173`. Its API URL comes from `VITE_API_U
 Configure these names in your API host's environment/secrets settings, then restart or redeploy the API. Do not put credentials in the repository or frontend `.env`:
 
 - `DATABASE_URL`
+- `ConnectionStrings__DefaultConnection` (alternative to `DATABASE_URL`)
 - `PORT`
 - `JWT_KEY`
 - `ADMIN_USERNAME`
 - `ADMIN_PASSWORD`
 - `DEMO_MODE`
 - `ALLOWED_CORS_ORIGINS`
-- `VITE_API_URL`
+- `ClosedDaysOfWeek__0` (and further indexed entries, if needed)
 
-`ALLOWED_CORS_ORIGINS` accepts comma-separated frontend origins. `DEMO_MODE` defaults to false. `PORT` defaults to 5134.
+`ALLOWED_CORS_ORIGINS` accepts comma-separated frontend origins and overrides `AllowedCorsOrigins`. `DEMO_MODE` overrides `DemoMode`, which defaults to false. `PORT` defaults to 5134. Production publish output excludes `appsettings.Development.json`; its local SQL Server connection string is only used for development.
+
+The frontend host uses `VITE_API_URL` to point the website at this API; it is not an API-host setting.
 
 ## Engineering highlights
 

@@ -117,12 +117,24 @@ builder.Services.AddRateLimiter(options =>
         CreateClientLimiter(context, permitLimit: 10, TimeSpan.FromMinutes(1)));
 });
 builder.Services.AddCors(options =>
+{
+    var configuredOrigins = builder.Configuration["ALLOWED_CORS_ORIGINS"] ??
+        builder.Configuration["AllowedCorsOrigins"];
+    var allowedOrigins = (configuredOrigins ?? string.Empty)
+        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .ToArray();
+    if (allowedOrigins.Length == 0)
+    {
+        throw new InvalidOperationException(
+            "Set ALLOWED_CORS_ORIGINS or AllowedCorsOrigins to configure CORS.");
+    }
+
     options.AddPolicy("AllowFrontend", policy =>
-        policy.WithOrigins(
-                "https://sharpcut-booking.netlify.app",
-                "http://localhost:5173")
+        policy.WithOrigins(allowedOrigins)
             .AllowAnyHeader()
-            .AllowAnyMethod()));
+            .AllowAnyMethod());
+});
 
 var app = builder.Build();
 

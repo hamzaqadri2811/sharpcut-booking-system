@@ -1,4 +1,7 @@
 ﻿publish/
+/publish-api/
+/deploy-migrations.sql
+/deploy-migrations-postgres.sql
 *.zip
 app_offline.htm
 node_modules/
