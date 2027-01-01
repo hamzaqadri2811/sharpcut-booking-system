@@ -43,12 +43,44 @@ public class AvailabilityController(AppDbContext dbContext) : ControllerBase
             })
             .ToListAsync();
 
-        var availability = records.Select(booking => new AvailabilityResponseDto
+        var availability = records.Select(booking =>
         {
-            BarberId = booking.BarberId,
-            StartTime = SalonTime.WithOffset(booking.StartTime),
-            EndTime = SalonTime.WithOffset(booking.EndTime)
+            var start = SalonTime.WithOffset(booking.StartTime);
+            var end = SalonTime.WithOffset(booking.EndTime);
+            return new AvailabilityResponseDto
+            {
+                BarberId = booking.BarberId,
+                StartTime = start,
+                EndTime = end,
+                Start = start,
+                End = end,
+                Type = "booking"
+            };
         }).ToList();
+
+        var timeOffEntries = await dbContext.BarberTimeOff
+            .AsNoTracking()
+            .Where(timeOff => timeOff.Date == filterDate)
+            .OrderBy(timeOff => timeOff.StartTime)
+            .ToListAsync();
+
+        availability.AddRange(timeOffEntries.Select(timeOff =>
+        {
+            var startTime = timeOff.StartTime ?? new TimeOnly(11, 0);
+            var endTime = timeOff.EndTime ?? new TimeOnly(22, 0);
+            var start = SalonTime.WithOffset(timeOff.Date.ToDateTime(startTime));
+            var end = SalonTime.WithOffset(timeOff.Date.ToDateTime(endTime));
+
+            return new AvailabilityResponseDto
+            {
+                BarberId = timeOff.BarberId,
+                StartTime = start,
+                EndTime = end,
+                Start = start,
+                End = end,
+                Type = "timeoff"
+            };
+        }));
 
         return Ok(availability);
     }

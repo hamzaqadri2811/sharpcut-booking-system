@@ -1,4 +1,3 @@
-using System.Data;
 using System.Globalization;
 using System.Security.Cryptography;
 using BookingApi.Data;
@@ -8,7 +7,6 @@ using BookingApi.Time;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace BookingApi.Controllers;
@@ -94,7 +92,7 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
     {
         var service = await dbContext.Services
             .AsNoTracking()
-            .FirstOrDefaultAsync(service => service.Id == dto.ServiceId);
+            .FirstOrDefaultAsync(service => service.Id == dto.ServiceId && service.IsActive);
 
         if (service is null)
         {
@@ -130,37 +128,12 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
 
         var endTime = dto.StartTime.AddMinutes(service.DurationMinutes);
         await using var transaction = await dbContext.Database.BeginTransactionAsync();
-        if (dbContext.Database.IsSqlServer())
+        if (!await BarberLock.AcquireAsync(dbContext, barber.Id))
         {
-            var lockResultParameter = new SqlParameter("@LockResult", SqlDbType.Int)
-            {
-                Direction = ParameterDirection.Output
-            };
-            var lockResourceParameter = new SqlParameter(
-                "@ResourceName",
-                $"BookingApi:Barber:{barber.Id}");
-
-            await dbContext.Database.ExecuteSqlRawAsync(
-                "EXEC @LockResult = sys.sp_getapplock @Resource = @ResourceName, @LockMode = 'Exclusive', @LockOwner = 'Transaction', @LockTimeout = 15000",
-                lockResultParameter,
-                lockResourceParameter);
-
-            if (lockResultParameter.Value is not int lockResult || lockResult < 0)
-            {
-                await transaction.RollbackAsync();
-                return StatusCode(
-                    StatusCodes.Status503ServiceUnavailable,
-                    new { message = "Booking could not be secured. Please retry the request." });
-            }
-        }
-        else if (dbContext.Database.IsNpgsql())
-        {
-            await dbContext.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT pg_advisory_xact_lock({(long)barber.Id})");
-        }
-        else
-        {
-            throw new InvalidOperationException("The configured database provider does not support booking locks.");
+            await transaction.RollbackAsync();
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                new { message = "Booking could not be secured. Please retry the request." });
         }
 
         var hasOverlap = await dbContext.Bookings.AnyAsync(booking =>
@@ -172,6 +145,24 @@ public class BookingsController(AppDbContext dbContext) : ControllerBase
         if (hasOverlap)
         {
             return Conflict(new { message = "This barber already has a confirmed booking during that time." });
+        }
+
+        var bookingDate = DateOnly.FromDateTime(dto.StartTime);
+        var slotStart = TimeOnly.FromDateTime(dto.StartTime);
+        var slotEnd = TimeOnly.FromDateTime(endTime);
+        var hasTimeOff = await dbContext.BarberTimeOff.AnyAsync(timeOff =>
+            timeOff.BarberId == barber.Id &&
+            timeOff.Date == bookingDate &&
+            (timeOff.StartTime == null ||
+             timeOff.EndTime == null ||
+             (timeOff.StartTime < slotEnd && timeOff.EndTime > slotStart)));
+
+        if (hasTimeOff)
+        {
+            return Conflict(new
+            {
+                message = "This barber is unavailable due to time off during that appointment."
+            });
         }
 
         var booking = new Booking

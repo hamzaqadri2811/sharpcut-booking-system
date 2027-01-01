@@ -14,5 +14,7 @@ public class Service
 
     public decimal Price { get; set; }
 
+    public bool IsActive { get; set; } = true;
+
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
 }

@@ -16,17 +16,23 @@ public class ServicesController(AppDbContext dbContext) : ControllerBase
     {
         var services = await dbContext.Services
             .AsNoTracking()
+            .Where(service => service.IsActive)
             .OrderBy(service => service.Name)
-            .Select(service => new ServiceResponseDto
-            {
-                Id = service.Id,
-                Name = service.Name,
-                DurationMinutes = service.DurationMinutes,
-                Price = service.Price
-            })
             .ToListAsync();
 
-        return Ok(services);
+        return Ok(services.Select(ToResponseDto));
+    }
+
+    [HttpGet("all")]
+    [Authorize(Roles = "Admin")]
+    public async Task<ActionResult<IEnumerable<ServiceResponseDto>>> GetAllForAdmin()
+    {
+        var services = await dbContext.Services
+            .AsNoTracking()
+            .OrderBy(service => service.Name)
+            .ToListAsync();
+
+        return Ok(services.Select(ToResponseDto));
     }
 
     [HttpGet("{id:int}")]
@@ -52,7 +58,8 @@ public class ServicesController(AppDbContext dbContext) : ControllerBase
         {
             Name = dto.Name,
             DurationMinutes = dto.DurationMinutes,
-            Price = dto.Price
+            Price = dto.Price,
+            IsActive = dto.IsActive
         };
 
         dbContext.Services.Add(service);
@@ -77,6 +84,7 @@ public class ServicesController(AppDbContext dbContext) : ControllerBase
         service.Name = dto.Name;
         service.DurationMinutes = dto.DurationMinutes;
         service.Price = dto.Price;
+        service.IsActive = dto.IsActive;
 
         await dbContext.SaveChangesAsync();
         return Ok(ToResponseDto(service));
@@ -113,6 +121,7 @@ public class ServicesController(AppDbContext dbContext) : ControllerBase
         Id = service.Id,
         Name = service.Name,
         DurationMinutes = service.DurationMinutes,
-        Price = service.Price
+        Price = service.Price,
+        IsActive = service.IsActive
     };
 }

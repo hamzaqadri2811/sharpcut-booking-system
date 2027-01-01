@@ -16,4 +16,6 @@ public class Barber
     public bool IsActive { get; set; } = true;
 
     public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
+
+    public ICollection<BarberTimeOff> TimeOffEntries { get; set; } = new List<BarberTimeOff>();
 }

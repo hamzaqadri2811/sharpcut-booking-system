@@ -17,7 +17,7 @@ namespace BookingApi.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.12")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -68,6 +68,40 @@ namespace BookingApi.Migrations
                             Name = "Usman",
                             Title = "Grooming Specialist"
                         });
+                });
+
+            modelBuilder.Entity("BookingApi.Models.BarberTimeOff", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BarberId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
+                    b.Property<TimeOnly?>("EndTime")
+                        .HasColumnType("time");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<TimeOnly?>("StartTime")
+                        .HasColumnType("time");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BarberId", "Date");
+
+                    b.ToTable("BarberTimeOff");
                 });
 
             modelBuilder.Entity("BookingApi.Models.Booking", b =>
@@ -140,6 +174,11 @@ namespace BookingApi.Migrations
                     b.Property<int>("DurationMinutes")
                         .HasColumnType("int");
 
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -158,6 +197,7 @@ namespace BookingApi.Migrations
                         {
                             Id = 1,
                             DurationMinutes = 30,
+                            IsActive = true,
                             Name = "Haircut",
                             Price = 800m
                         },
@@ -165,6 +205,7 @@ namespace BookingApi.Migrations
                         {
                             Id = 2,
                             DurationMinutes = 20,
+                            IsActive = true,
                             Name = "Beard Trim",
                             Price = 400m
                         },
@@ -172,6 +213,7 @@ namespace BookingApi.Migrations
                         {
                             Id = 3,
                             DurationMinutes = 45,
+                            IsActive = true,
                             Name = "Haircut + Beard",
                             Price = 1100m
                         },
@@ -179,6 +221,7 @@ namespace BookingApi.Migrations
                         {
                             Id = 4,
                             DurationMinutes = 60,
+                            IsActive = true,
                             Name = "Facial",
                             Price = 2500m
                         },
@@ -186,6 +229,7 @@ namespace BookingApi.Migrations
                         {
                             Id = 5,
                             DurationMinutes = 90,
+                            IsActive = true,
                             Name = "Hair Color",
                             Price = 3000m
                         },
@@ -193,9 +237,21 @@ namespace BookingApi.Migrations
                         {
                             Id = 6,
                             DurationMinutes = 20,
+                            IsActive = true,
                             Name = "Head Massage",
                             Price = 600m
                         });
+                });
+
+            modelBuilder.Entity("BookingApi.Models.BarberTimeOff", b =>
+                {
+                    b.HasOne("BookingApi.Models.Barber", "Barber")
+                        .WithMany("TimeOffEntries")
+                        .HasForeignKey("BarberId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Barber");
                 });
 
             modelBuilder.Entity("BookingApi.Models.Booking", b =>
@@ -220,6 +276,8 @@ namespace BookingApi.Migrations
             modelBuilder.Entity("BookingApi.Models.Barber", b =>
                 {
                     b.Navigation("Bookings");
+
+                    b.Navigation("TimeOffEntries");
                 });
 
             modelBuilder.Entity("BookingApi.Models.Service", b =>

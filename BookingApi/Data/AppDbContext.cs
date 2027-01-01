@@ -11,11 +11,26 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<Booking> Bookings => Set<Booking>();
 
+    public DbSet<BarberTimeOff> BarberTimeOff => Set<BarberTimeOff>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Service>()
             .Property(service => service.Price)
             .HasPrecision(18, 2);
+
+        modelBuilder.Entity<Service>()
+            .Property(service => service.IsActive)
+            .HasDefaultValue(true);
+
+        modelBuilder.Entity<BarberTimeOff>()
+            .HasOne(timeOff => timeOff.Barber)
+            .WithMany(barber => barber.TimeOffEntries)
+            .HasForeignKey(timeOff => timeOff.BarberId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<BarberTimeOff>()
+            .HasIndex(timeOff => new { timeOff.BarberId, timeOff.Date });
 
         modelBuilder.Entity<Service>()
             .HasMany(service => service.Bookings)
@@ -45,7 +60,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             new Service { Id = 4, Name = "Facial", DurationMinutes = 60, Price = 2500m },
             new Service { Id = 5, Name = "Hair Color", DurationMinutes = 90, Price = 3000m },
             new Service { Id = 6, Name = "Head Massage", DurationMinutes = 20, Price = 600m });
-             if (Database.IsNpgsql())
+        if (Database.IsNpgsql())
         {
             modelBuilder.Entity<Booking>(booking =>
             {
@@ -53,6 +68,10 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 booking.Property(b => b.EndTime).HasColumnType("timestamp without time zone");
                 booking.Property(b => b.CreatedAt).HasColumnType("timestamp without time zone");
             });
+
+            modelBuilder.Entity<BarberTimeOff>()
+                .Property(timeOff => timeOff.CreatedAt)
+                .HasColumnType("timestamp without time zone");
         }
 
     }
